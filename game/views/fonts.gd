@@ -22,6 +22,14 @@ static func bold() -> FontVariation:
 	return _var("res://art/fonts/Alegreya.ttf", 760)
 
 
+## Largest size ≤ `size` at which `s` fits into width `w` (not below 11).
+static func fit(f: Font, s: String, size: int, w: float) -> int:
+	var fs := size
+	while fs > 11 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		fs -= 1
+	return fs
+
+
 ## Titles: game name, enemy names, item names, banners.
 static func title() -> FontVariation:
 	return _var("res://art/fonts/CormorantGaramond.ttf", 700)

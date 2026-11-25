@@ -7,8 +7,8 @@ const E := preload("res://scripts/engrave.gd")
 const PANEL := Rect2(996, 110, 262, 596)
 const CELL := 46.0
 const CX := 1127.0
-const SLOT_NAMES := {"weapon": "оружие", "shield": "щит", "helm": "шлем", "armor": "броня", "gloves": "перчатки",
-	"boots": "сапоги", "belt": "пояс", "amulet": "амулет", "ring1": "кольцо", "ring2": "кольцо"}
+const SLOT_NAMES := {"weapon": "подкат", "shield": "отговорка", "helm": "шляпа", "armor": "наряд", "gloves": "перчатки",
+	"boots": "туфли", "belt": "ремень", "amulet": "парфюм", "ring1": "кольцо", "ring2": "кольцо"}
 ## slot centres on the doll
 const SPOTS := {"helm": Vector2(CX, 178), "amulet": Vector2(CX + 62, 196), "armor": Vector2(CX, 252),
 	"weapon": Vector2(CX - 86, 252), "shield": Vector2(CX + 86, 262), "gloves": Vector2(CX - 86, 324),
@@ -64,7 +64,7 @@ func _draw() -> void:
 	rng.seed = 5
 	var reg := Fonts.regular()
 	var bold := Fonts.bold()
-	E.sheet(self, PANEL, "снаряжение")
+	E.sheet(self, PANEL, "образ")
 	_figure(rng)
 	for s in Loadout.SLOTS:
 		_slot(s, rng)
@@ -73,19 +73,19 @@ func _draw() -> void:
 	if preview_text != "":
 		draw_string(bold, Vector2(PANEL.position.x + 12, y + 8), preview_text, HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 24, 16, E.INK)
 	else:
-		draw_string(reg, Vector2(PANEL.position.x + 12, y + 8), "наведите на вещь — подробности", HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 24, 14, E.INK_FADED)
+		draw_string(reg, Vector2(PANEL.position.x + 12, y + 8), "наведи на вещь — подробности", HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 24, 14, E.INK_FADED)
 	_resonance(PANEL.position.x + 16, y + 22, rng)
 	# build power
 	var pk := 1.0 + 0.35 * _ease(_power_punch)
 	var py := PANEL.end.y - 16
 	draw_line(Vector2(PANEL.position.x + 16, py - 34), Vector2(PANEL.end.x - 16, py - 34), Color(E.INK, 0.6), 1.0)
-	draw_string(reg, Vector2(PANEL.position.x + 18, py), "сила", HORIZONTAL_ALIGNMENT_LEFT, 60, 22, E.INK)
-	var mid := Vector2(PANEL.position.x + 120, py - 8)
+	draw_string(reg, Vector2(PANEL.position.x + 18, py), "рейтинг", HORIZONTAL_ALIGNMENT_LEFT, 110, 21, E.INK)
+	var mid := Vector2(PANEL.position.x + 140, py - 8)
 	draw_set_transform(mid * (1.0 - pk), 0.0, Vector2.ONE * pk)
-	draw_string(bold, Vector2(PANEL.position.x + 60, py), str(roundi(loadout.power())), HORIZONTAL_ALIGNMENT_RIGHT, 90, 28, E.INK)
+	draw_string(bold, Vector2(PANEL.position.x + 80, py), str(roundi(loadout.power())), HORIZONTAL_ALIGNMENT_RIGHT, 90, 28, E.INK)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if preview_text != "" and absf(preview_delta) >= 0.5:
-		draw_string(bold, Vector2(PANEL.position.x + 160, py), ("+%d" if preview_delta > 0 else "−%d") % absi(roundi(preview_delta)), HORIZONTAL_ALIGNMENT_LEFT, 80, 24, Color("#2E7D32") if preview_delta > 0 else E.CINNABAR)
+		draw_string(bold, Vector2(PANEL.position.x + 182, py), ("+%d" if preview_delta > 0 else "−%d") % absi(roundi(preview_delta)), HORIZONTAL_ALIGNMENT_LEFT, 80, 24, Color("#2E7D32") if preview_delta > 0 else E.CINNABAR)
 
 
 ## The hero's silhouette behind the slots: faint engraving.
@@ -148,32 +148,32 @@ func hover_at(p: Vector2) -> Dictionary:
 			return item_tip(loadout.equipped[s], s, loadout)
 	if p.y > PANEL.end.y - 56:
 		var pa := loadout.parts()
-		return {"title": "сила %d" % roundi(loadout.power()), "lines": [
-			["Итог билда: среднее атаки и защиты (√ атака × защита).", E.INK],
-			["атака %d урона/с · защита %d" % [roundi(pa.x), roundi(pa.y)], E.INK_FADED]]}
+		return {"title": "рейтинг %d" % roundi(loadout.power()), "lines": [
+			["Итог образа: среднее обаяния и выдержки (√ обаяние × выдержка).", E.INK],
+			["обаяние %d/с · выдержка %d" % [roundi(pa.x), roundi(pa.y)], E.INK_FADED]]}
 	return {}
 
 
 ## Tooltip content for an item (also used by other views).
 static func item_tip(it: Dictionary, slot: String, lo: Loadout) -> Dictionary:
 	if it.is_empty():
-		return {"title": SLOT_NAMES[slot], "lines": [["пусто — первая же вещь этого вида сюда встанет", E.INK_FADED]]}
+		return {"title": SLOT_NAMES[slot], "lines": [["пусто — первая же вещь этого вида встанет сюда", E.INK_FADED]]}
 	var r := int(it["rarity"])
 	var lines := []
-	var sub: String = ("проклятое" if bool(it.get("cursed", false)) else Pal.RARITY_NAME[r]) + " · " + String(it.get("type", "")).to_lower()
+	var sub: String = ("вещь бывшей" if bool(it.get("cursed", false)) else Pal.RARITY_NAME[r]) + " · " + String(it.get("type", "")).to_lower()
 	if lo.rank[slot] > 0:
-		sub += " · заточка +%d (+%d%%)" % [lo.rank[slot], roundi(float(lo.econ["melt_bonus"]) * 100.0 * lo.rank[slot])]
+		sub += " · стилист +%d (+%d%%)" % [lo.rank[slot], roundi(float(lo.econ["melt_bonus"]) * 100.0 * lo.rank[slot])]
 	lines.append([sub, Pal.RARITY_TEXT[r] if not bool(it.get("cursed", false)) else E.CINNABAR])
 	var st := lo.slot_stats(slot)
 	for k in Loadout.STAT_ORDER:
 		if st.has(k):
-			lines.append(["%s  %s" % [k, _fmt(k, float(st[k]))], Pal.text(k), 17])
+			lines.append(["%s  %s" % [Pal.label(k), _fmt(k, float(st[k]))], Pal.text(k), 17])
 	if not (it.get("tags", []) as Array).is_empty():
-		lines.append(["теги: " + ", ".join(it["tags"]), E.INK_FADED])
+		lines.append(["стиль: " + ", ".join(it["tags"]), E.INK_FADED])
 	if bool(it.get("unique", false)):
-		lines.append(["реликвия: " + String(it.get("effect", "")), Pal.RARITY_TEXT[3]])
+		lines.append(["история: " + String(it.get("effect", "")), Pal.RARITY_TEXT[3]])
 	if bool(it.get("cursed", false)):
-		lines.append(["проклятие: %s — снять нельзя" % it.get("curse", ""), E.CINNABAR])
+		lines.append(["подвох: %s — не снимается" % it.get("curse", ""), E.CINNABAR])
 	return {"title": it["name"], "title_color": Pal.RARITY_TEXT[r], "lines": lines}
 
 
@@ -187,7 +187,7 @@ static func _fmt(stat: String, f: float) -> String:
 	return "%+d" % roundi(f)
 
 
-## M04: tag counters under the doll — "кровь 3/4 +5 вамп.".
+## M04: style counters under the doll — "готика 3/4 +5 подпитка".
 func _resonance(x: float, y: float, rng: RandomNumberGenerator) -> void:
 	if loadout.resonance.is_empty():
 		return
@@ -197,10 +197,10 @@ func _resonance(x: float, y: float, rng: RandomNumberGenerator) -> void:
 	var reg := Fonts.regular()
 	var bold := Fonts.bold()
 	var ths := "/".join((loadout.resonance["thresholds"] as Array).map(func(v): return str(int(v))))
-	draw_string(reg, Vector2(x, y + 14), "резонанс тегов · " + ths, HORIZONTAL_ALIGNMENT_LEFT, 230, 14, E.INK_FADED)
+	draw_string(reg, Vector2(x, y + 14), "цельный образ · " + ths, HORIZONTAL_ALIGNMENT_LEFT, 230, 14, E.INK_FADED)
 	y += 34
 	if tags.is_empty():
-		draw_string(reg, Vector2(x, y), "пока нет тегов", HORIZONTAL_ALIGNMENT_LEFT, 230, 15, E.INK_FADED)
+		draw_string(reg, Vector2(x, y), "пока без стиля", HORIZONTAL_ALIGNMENT_LEFT, 230, 15, E.INK_FADED)
 	for tg in tags.slice(0, 3):
 		var n := int(counts[tg])
 		var lv := loadout.resonance_level(n)
@@ -214,7 +214,7 @@ func _resonance(x: float, y: float, rng: RandomNumberGenerator) -> void:
 
 
 func _short(stat: String) -> String:
-	return {"вампиризм": "вампир.", "пробивание": "пробив.", "сила крита": "с. крита", "алчность": "алчн."}.get(stat, stat)
+	return {"алчность": "меркант.", "сила крита": "бабочки"}.get(stat, Pal.label(stat))
 
 
 func _ease(t: float) -> float:

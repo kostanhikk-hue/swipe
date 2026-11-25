@@ -3,7 +3,7 @@ extends Node2D
 
 const E := preload("res://scripts/engrave.gd")
 const SIZE := Vector2(340, 500)
-const STAMPS := {1: "ПРОДАТЬ", 2: "НАДЕТЬ", 3: "ПЕРЕПЛАВИТЬ"}   # Swipe.SELL / EQUIP / MELT
+const STAMPS := {1: "В ЛОМБАРД", 2: "ПРИМЕРИТЬ", 3: "НА НИТКИ"}   # Swipe.SELL / EQUIP / MELT
 
 var item: Dictionary = {}
 var rows: Array = []
@@ -63,27 +63,27 @@ func _draw() -> void:
 	var reg := Fonts.regular()
 	var bold := Fonts.bold()
 	var x0 := r.position.x
-	draw_string(Fonts.title(), Vector2(x0, -84), item["name"], HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 32, Pal.RARITY_TEXT[rr])
+	draw_string(Fonts.title(), Vector2(x0, -84), item["name"], HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, Fonts.fit(Fonts.title(), String(item["name"]), 32, SIZE.x - 30.0), Pal.RARITY_TEXT[rr])
 	var tags: Array = item.get("tags", [])
-	var kind := "реликвия" if bool(item.get("unique", false)) else String(item.get("type", "")).to_lower()
-	var sub := ("проклятое" if cursed else rarity_name) + (" · " + kind if item.has("type") and rr > 0 else "")
+	var kind := "с историей" if bool(item.get("unique", false)) else String(item.get("type", "")).to_lower()
+	var sub := ("вещь бывшей" if cursed else rarity_name) + (" · " + kind if item.has("type") and rr > 0 else "")
 	draw_string(bold, Vector2(x0, -60), sub, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 18, E.CINNABAR if cursed else Pal.RARITY_TEXT[rr])
 	if not tags.is_empty():
-		draw_string(reg, Vector2(x0, -39), "теги: " + ", ".join(tags), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 17, E.INK_FADED)
+		draw_string(reg, Vector2(x0, -39), "стиль: " + ", ".join(tags), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 17, E.INK_FADED)
 	E.stroke(self, Vector2(x0 + 28, -28), Vector2(-x0 - 28, -28), 1.4, rng)
 	# bottom notes, stacked upward from the power line so they never overlap
 	var notes := []   # [text, color]
 	if bool(item.get("unique", false)):
-		notes.append(["реликвия: " + String(item.get("effect", "")), Pal.RARITY_TEXT[3]])
+		notes.append(["история: " + String(item.get("effect", "")), Pal.RARITY_TEXT[3]])
 	if cursed:
-		notes.append(["проклятие: %s · надев, не снять" % item.get("curse", ""), E.CINNABAR])
+		notes.append(["подвох: %s · наденешь — не снимешь" % item.get("curse", ""), E.CINNABAR])
 	if locked:
-		notes.append(["слот проклят: только продать или переплавить", E.CINNABAR])
+		notes.append(["тут вещь бывшей: только в ломбард или на нитки", E.CINNABAR])
 	else:
 		if melt_line != "":   # resonance change from equipping
-			notes.append(["резонанс: " + melt_line, Color("#6A1B9A")])
+			notes.append(["образ: " + melt_line, Color("#6A1B9A")])
 		if trade_in > 0:
-			notes.append(["надеть: старое уйдёт за +%d монет" % trade_in, E.INK_FADED])
+			notes.append(["примеришь: старое — в комиссионку за +%d" % trade_in, E.INK_FADED])
 		if ring_hint:
 			notes.append(["заменит: %s · Q — другое кольцо" % ring_name, E.INK_FADED])
 	var has_ad := ad.size() == 2 and not locked
@@ -94,7 +94,7 @@ func _draw() -> void:
 		var a0: Vector2 = ad[0]
 		var a1: Vector2 = ad[1]
 		var ya := r.end.y - 62.0
-		var halves := [["атака", a0.x, a1.x, Pal.text("урон")], ["защита", a0.y, a1.y, Pal.text("броня")]]
+		var halves := [["обаяние", a0.x, a1.x, Pal.text("урон")], ["выдержка", a0.y, a1.y, Pal.text("броня")]]
 		for i in 2:
 			var hv: Array = halves[i]
 			var pct := 0.0 if float(hv[1]) <= 0.01 else (float(hv[2]) / float(hv[1]) - 1.0) * 100.0
@@ -108,7 +108,7 @@ func _draw() -> void:
 		var b = row[1]
 		var a = row[2]
 		Pal.stat_icon(self, row[0], Vector2(x0 + 34, y - 6), 7.5)
-		draw_string(reg, Vector2(x0 + 48, y), row[0], HORIZONTAL_ALIGNMENT_LEFT, 112, 17, Pal.text(row[0]))
+		draw_string(reg, Vector2(x0 + 48, y), Pal.label(row[0]), HORIZONTAL_ALIGNMENT_LEFT, 112, 17, Pal.text(row[0]))
 		if locked:   # nothing will change: show the item's own numbers only
 			draw_string(bold, Vector2(x0 + 150, y), _fmt(row[0], a), HORIZONTAL_ALIGNMENT_RIGHT, 110, 18, E.INK_FADED)
 		else:
@@ -121,7 +121,7 @@ func _draw() -> void:
 	# build power: the one number that sums it up
 	var dp := float(roundi(power_after) - roundi(power_before))   # the shown numbers must add up
 	E.stroke(self, Vector2(x0 + 28, r.end.y - 52), Vector2(-x0 - 28, r.end.y - 52), 1.0, rng)
-	draw_string(reg, Vector2(x0 + 30, r.end.y - 26), "сила", HORIZONTAL_ALIGNMENT_LEFT, 80, 21, E.INK)
+	draw_string(reg, Vector2(x0 + 30, r.end.y - 26), "рейтинг", HORIZONTAL_ALIGNMENT_LEFT, 80, 21, E.INK)
 	if locked:
 		draw_string(bold, Vector2(x0 + 80, r.end.y - 26), "%d · не изменится" % roundi(power_before), HORIZONTAL_ALIGNMENT_RIGHT, 214, 21, E.INK_FADED)
 	else:

@@ -10,6 +10,10 @@ const StatSheet := preload("res://views/stat_sheet.gd")
 const TipView := preload("res://views/tip_view.gd")
 const TooltipView := preload("res://views/tooltip_view.gd")
 const ENEMY_C := Vector2(640, 400)
+## Her lines in the chat log (combat log) when she lands a hit.
+const RETORTS := ["«ну такое»", "«и это всё?»", "«скучно»", "«ты всегда такой?»", "«фу»", "«мама меня предупреждала»",
+	"«а шутка где?»", "«я в телефоне»", "«мой бывший лучше»", "«ой всё»", "«это был флирт?»", "«не пиши мне больше»"]
+const CRIT_RETORTS := ["«ха. нет.»", "«уходи.»", "«ты серьёзно?!»", "«всё, блок.»"]
 
 var ct: CombatTuning
 var rules: RunRules
@@ -118,7 +122,7 @@ func _start() -> void:
 	swipe_enabled = false
 	hud.show_hints = false
 	if not vows.is_empty():
-		log_v.add("обеты: " + ", ".join(vows.map(func(v): return String(v["name"]).to_lower())), E.CINNABAR)
+		log_v.add("челленджи: " + ", ".join(vows.map(func(v): return String(v["name"]).to_lower())), E.CINNABAR)
 	Game.music("run")
 	_spawn_enemy()
 
@@ -168,27 +172,28 @@ func _spawn_enemy() -> void:
 	enemy_v.elite = is_elite
 	var note := String(d.get("special", ""))
 	if is_elite:
-		note = "элитный, %s: %s" % [elite_mod["name"], elite_mod["text"]] + (" · " + note if note != "" else "")
-	hud.enemy_note = note
+		note = "капризная, %s: %s" % [elite_mod["name"], elite_mod["text"]] + (" · " + note if note != "" else "")
+	cur_enemy["name"] = d["name"]
+	hud.enemy_note = String(d.get("bio", "")) + ("\n" + note if note != "" else "")
 	hud.actions = []
 	enemy_v.set_shape(d["shape"])
 	enemy_v.visible = true
 	enemy_v.appear = 0.0
 	var nm := String(d["name"])
 	if is_boss:
-		nm = "БОСС · " + nm
+		nm = "Сложный случай · " + nm
 	elif is_elite:
-		nm = "Элита · " + nm
+		nm = "Капризная · " + nm
 	hud.enemy_name = "%s · %d" % [nm, depth]
 	hud.enemy_hp = cur_enemy["hp"]
 	hud.enemy_hp_max = cur_enemy["max_hp"]
 	_sync_hud()
 	_seen(String(d["id"]))
-	log_v.add("— глубина %d: %s" % [depth, String(d["name"]).to_lower() if not is_boss else d["name"]], E.CINNABAR if is_boss or is_elite else E.INK_FADED)
+	log_v.add("— свидание №%d: %s" % [depth, d["name"]], E.CINNABAR if is_boss or is_elite else E.INK_FADED)
 	var every := int(rules.enemies["boss_every"])
 	if not is_boss and every - depth % every <= 3:   # omen: free for everyone (was a shrine upgrade)
 		var nb := LoopMath.boss_def((depth / every + 1) * every, rules.enemies)
-		log_v.add("впереди %s: %s" % [nb["name"], nb["special"]], Pal.RARITY_TEXT[3])
+		log_v.add("скоро %s: %s" % [nb["name"], nb["special"]], Pal.RARITY_TEXT[3])
 	if is_boss:
 		_tip("boss")
 		Game.music("boss")
@@ -197,10 +202,10 @@ func _spawn_enemy() -> void:
 	elif is_elite:
 		_tip("elite")
 	if is_boss:
-		fx.float_text("БОСС", Vector2(640, 330), E.CINNABAR, 96)
+		fx.float_text("СЛОЖНЫЙ СЛУЧАЙ", Vector2(640, 330), E.CINNABAR, 64)
 		_shake(1.5)
 	elif is_elite:
-		fx.float_text("ЭЛИТА", Vector2(640, 330), Pal.RARITY_TEXT[2], 70)
+		fx.float_text("КАПРИЗНАЯ", Vector2(640, 330), Pal.RARITY_TEXT[2], 64)
 	sfx.play("rise", 0.5 if is_boss else (0.6 if is_elite else 0.7))
 	phase = "rise"
 	ph_t = 0.0
@@ -302,52 +307,52 @@ func _on_event(ev: Dictionary) -> void:
 				fx.float_text("−%d" % amt, ENEMY_C + Vector2(rng.randf_range(-110, 110), rng.randf_range(-150, -70)), E.CINNABAR, 66 if crit else 42)
 				if crit:
 					fx.ink_burst(ENEMY_C + Vector2(0, -80), 110.0, E.CINNABAR)
-				log_v.add(("КРИТ −%d" if crit else "удар −%d") % amt, E.CINNABAR if crit else E.INK)
+				log_v.add(("в точку! −%d" if crit else "реплика −%d") % amt, E.CINNABAR if crit else E.INK)
 			elif amt < 1:   # the whole hit went into the ward
 				enemy_v.lunge()
-				fx.float_text("в щит", Vector2(1080, 150), Pal.text("оберег"), 30)
-				log_v.add("%s бьёт — поглотил оберег" % foe, Pal.text("оберег"))
+				fx.float_text("пофиг", Vector2(880, 170), Pal.text("оберег"), 30)
+				log_v.add("%s колет — тебе пофиг" % foe, Pal.text("оберег"))
 				sfx.play("block", 1.2)
 				return
 			else:
 				enemy_v.lunge()
-				fx.float_text("−%d" % amt, Vector2(1080, 150), E.CINNABAR, 56 if crit else 42)
+				fx.float_text("−%d" % amt, Vector2(880, 170), E.CINNABAR, 56 if crit else 42)
 				fx.ink_burst(Vector2(640, 690), 160.0, E.CINNABAR)
-				log_v.add(("%s: КРИТ −%d" if crit else "%s бьёт −%d") % [foe, amt], E.CINNABAR)
+				log_v.add("%s: %s −%d" % [foe, (CRIT_RETORTS if crit else RETORTS)[rng.randi() % (CRIT_RETORTS if crit else RETORTS).size()], amt], E.CINNABAR)
 			sfx.play("crit" if crit else ("hit" if by_hero else "hurt"))
 			_impact(ct.crit_hitstop_ms if crit else ct.hit_hitstop_ms, ct.crit_shake_px if crit else ct.hit_shake_px)
 		"block":
-			var where := Vector2(990, 210) if not by_hero else ENEMY_C + Vector2(0, -110)
-			fx.float_text("блок", where, E.INK, 36)
-			log_v.add("блок!" if not by_hero else "%s блокирует" % foe, E.INK_FADED)
+			var where := Vector2(880, 215) if not by_hero else ENEMY_C + Vector2(0, -110)
+			fx.float_text("мимо ушей" if not by_hero else "игнор", where, E.INK, 34)
+			log_v.add("пропустил мимо ушей" if not by_hero else "%s делает вид, что не слышит" % foe, E.INK_FADED)
 			sfx.play("block")
 		"riposte":
 			if amt < 1:
 				return
-			fx.float_text("ответ −%d" % amt, ENEMY_C + Vector2(0, -60) if by_hero else Vector2(1000, 175), Pal.text("ответный удар"), 34)
-			log_v.add(("ответный удар −%d" if by_hero else foe + " отвечает −%d") % amt, Pal.text("ответный удар"))
+			fx.float_text("остроумно −%d" % amt, ENEMY_C + Vector2(0, -60) if by_hero else Vector2(880, 200), Pal.text("ответный удар"), 34)
+			log_v.add(("остроумный ответ −%d" if by_hero else foe + " парирует −%d") % amt, Pal.text("ответный удар"))
 		"thorns":
 			if amt < 1:
 				return
-			fx.float_text("шипы −%d" % amt, ENEMY_C + Vector2(0, -40) if by_hero else Vector2(1000, 170), Pal.text("шипы"), 30)
-			log_v.add(("шипы ранят: −%d" if by_hero else "шипы врага: −%d") % amt, Pal.text("шипы"))
+			fx.float_text("язва −%d" % amt, ENEMY_C + Vector2(0, -40) if by_hero else Vector2(880, 225), Pal.text("шипы"), 30)
+			log_v.add(("твоя язвительность: −%d" if by_hero else "её язвительность: −%d") % amt, Pal.text("шипы"))
 		"poison":
 			if amt >= 1:   # src = the poisoned side
-				fx.float_text("яд −%d" % amt, Vector2(1000, 180) if by_hero else ENEMY_C + Vector2(rng.randf_range(-60, 60), 20), Pal.text("яд"), 24)
+				fx.float_text("осадочек −%d" % amt, Vector2(880, 240) if by_hero else ENEMY_C + Vector2(rng.randf_range(-60, 60), 20), Pal.text("яд"), 24)
 		"regen":
 			if by_hero and amt >= 2:
-				fx.float_text("+%d" % amt, Vector2(1000, 175), Pal.text("регенерация"), 24)
+				fx.float_text("+%d" % amt, Vector2(880, 190), Pal.text("регенерация"), 24)
 		"heal":
 			if amt < 1:
 				return
-			fx.float_text("+%d" % amt, Vector2(990, 185) if by_hero else ENEMY_C + Vector2(60, -150), E.INK, 30)
-			log_v.add(("вампиризм +%d" if by_hero else foe + " пьёт +%d") % amt, E.INK_FADED)
+			fx.float_text("+%d" % amt, Vector2(880, 190) if by_hero else ENEMY_C + Vector2(60, -150), E.INK, 30)
+			log_v.add(("подпитка +%d" if by_hero else foe + " подпитывается +%d") % amt, E.INK_FADED)
 		"shield":
 			if amt >= 1:
-				fx.float_text("щит +%d" % amt, Vector2(1000, 200), Pal.text("оберег"), 24)
+				fx.float_text("пофигизм +%d" % amt, Vector2(880, 250), Pal.text("оберег"), 24)
 		"stun":
-			fx.float_text("оглушён", Vector2(1000, 200), E.CINNABAR, 34)
-			log_v.add("%s оглушает героя" % foe, E.CINNABAR)
+			fx.float_text("дар речи потерян", Vector2(840, 260), E.CINNABAR, 30)
+			log_v.add("%s смотрит — ты теряешь дар речи" % foe, E.CINNABAR)
 		"steal":
 			var lost := mini(amt, loadout.coins)
 			if lost > 0:
@@ -361,16 +366,16 @@ func _on_event(ev: Dictionary) -> void:
 			coins_shown = loadout.coins
 			hud.set_coins(coins_shown, 0)
 		"enrage":
-			fx.float_text("ЯРОСТЬ", ENEMY_C + Vector2(0, -200), E.CINNABAR, 64)
-			log_v.add("%s в ярости: урон растёт с каждой секундой" % foe, E.CINNABAR)
+			fx.float_text("ТЕРЯЕТ ТЕРПЕНИЕ", ENEMY_C + Vector2(0, -200), E.CINNABAR, 56)
+			log_v.add("%s теряет терпение: колкости всё больнее" % foe, E.CINNABAR)
 			_shake(1.2)
 		"death":
 			if ev["src"] == "enemy":
 				_win()
 			else:
-				_lose("Забег окончен")
+				_lose("Отшили")
 		"timeout":
-			_lose("Ярость врага")
+			_lose("Она ушла, не дождавшись")
 
 
 func _impact(stop_ms: float, shake_px: float) -> void:
@@ -400,11 +405,11 @@ func _win() -> void:
 		run["bosses"] += 1
 	coin_step = maxi(1, ceili(c / 6.0))
 	fx.spray_coins(ENEMY_C, hud.coin_anchor(), 6, rng)
-	log_v.add("победа за %.1f с · +%d монет" % [combat.time, c], E.INK)
+	log_v.add("мэтч за %.1f с · +%d монет" % [combat.time, c], E.INK)
 	sfx.play("win")
 	if is_boss:
-		log_v.add("босс повержен! реликвия ждёт", Pal.RARITY_TEXT[3])
-		fx.float_text("БОСС ПОВЕРЖЕН", Vector2(640, 300), Pal.RARITY_TEXT[3], 64)
+		log_v.add("сложный случай покорён! подарок с историей", Pal.RARITY_TEXT[3])
+		fx.float_text("ПОКОРЕНА", Vector2(640, 300), Pal.RARITY_TEXT[3], 64)
 		Game.music("run")
 	depth += 1
 	best = maxi(best, depth)
@@ -435,9 +440,9 @@ func _end_run(title: String) -> void:
 			best_it = it["name"]
 	hud.enemy_name = ""
 	hud.enemy_note = ""
-	hud.banner = "%s\nглубина %d%s · рекорд %d\nубито врагов %d · боссов %d · заработано монет %d\nполучено душ +%d (всего %d)%s\nлучший предмет: %s · убийца: %s" % [title, depth,
+	hud.banner = "%s\nсвидание №%d%s · рекорд %d\nмэтчей %d · сложных случаев %d · заработано монет %d\nисторий +%d (всего %d)%s\nлучшая вещь: %s · отшила: %s" % [title, depth,
 		" — НОВЫЙ РЕКОРД" if record else "", maxi(depth, int(save["best_depth"])), run["kills"], run["bosses"], run["coins"],
-		souls, int(save["souls"]), " · обеты ×%s" % str(snappedf(rules.souls_share(1.0), 0.01)).replace(".", ",") if not rules.vows.is_empty() else "",
+		souls, int(save["souls"]), " · челленджи ×%s" % str(snappedf(rules.souls_share(1.0), 0.01)).replace(".", ",") if not rules.vows.is_empty() else "",
 		best_it if best_it != "" else "—", String(run["killer"]).to_lower() if run["killer"] != "" else "—"]
 	hud.queue_redraw()
 	log_v.add(title.to_lower(), E.CINNABAR)
@@ -456,7 +461,7 @@ func _end_run(title: String) -> void:
 	_close_shop_cards()
 	Game.music("menu")
 	_tip("death")
-	hud.actions = [{"key": "R", "label": "новый забег", "cost": 0, "ok": true, "do": "restart"},
+	hud.actions = [{"key": "R", "label": "новая ночь", "cost": 0, "ok": true, "do": "restart"},
 		{"key": "M", "label": "в меню", "cost": 0, "ok": true, "do": "menu"}]
 	hud.queue_redraw()
 
@@ -518,8 +523,8 @@ func _auto_junk() -> bool:
 	run["coins"] += price
 	coins_shown = loadout.coins
 	hud.set_coins(coins_shown, 0)
-	fx.float_text("хлам продан +%d" % price, ENEMY_C + Vector2(0, -120), E.INK_FADED, 30)
-	log_v.add("хлам: %s продан за %d" % [String(item["name"]).to_lower(), price], E.INK_FADED)
+	fx.float_text("в ломбард +%d" % price, ENEMY_C + Vector2(0, -120), E.INK_FADED, 30)
+	log_v.add("чистка гардероба: %s — в ломбард за %d" % [String(item["name"]).to_lower(), price], E.INK_FADED)
 	sfx.play("coin", 0.9, -4.0)
 	phase = "drop"
 	_on_card_done()
@@ -560,13 +565,13 @@ func _refresh_actions() -> void:
 	var c := loadout.coins
 	var acts := []
 	var heal := rules.heal_cost(depth)
-	acts.append({"key": "H", "label": "лечить +%d%%" % roundi(float(rules.spend["heal"]["pct"]) * 100.0), "cost": heal, "ok": c >= heal and hero_hp < _hero_max(), "do": "heal"})
+	acts.append({"key": "H", "label": "бокал +%d%%" % roundi(float(rules.spend["heal"]["pct"]) * 100.0), "cost": heal, "ok": c >= heal and hero_hp < _hero_max(), "do": "heal"})
 	if phase == "drop":
 		var rr := rules.reroll_cost(depth, rerolls)
-		acts.append({"key": "E", "label": "перебросить", "cost": rr, "ok": c >= rr and state in [St.IDLE, St.RISE], "do": "reroll"})
+		acts.append({"key": "E", "label": "сменить фасон", "cost": rr, "ok": c >= rr and state in [St.IDLE, St.RISE], "do": "reroll"})
 		var slot := loadout.target_slot(item)
 		var sh := rules.sharpen_cost(depth, loadout.rank[slot])
-		acts.append({"key": "U", "label": "заточить слот", "cost": sh, "ok": c >= sh and state in [St.IDLE, St.RISE], "do": "sharpen"})
+		acts.append({"key": "U", "label": "к стилисту", "cost": sh, "ok": c >= sh and state in [St.IDLE, St.RISE], "do": "sharpen"})
 	elif phase == "shop":
 		acts.append({"key": "Space", "label": "уйти", "cost": 0, "ok": true, "do": "leave"})
 	hud.actions = acts
@@ -595,9 +600,9 @@ func _do_action(what: String) -> void:
 			loadout.coins -= rules.heal_cost(depth)
 			var add := _hero_max() * float(rules.spend["heal"]["pct"])
 			hero_hp = minf(_hero_max(), hero_hp + add)
-			fx.float_text("+%d" % roundi(add), Vector2(990, 160), Pal.text("жизнь"), 40)
+			fx.float_text("+%d" % roundi(add), Vector2(880, 160), Pal.text("жизнь"), 40)
 			fx.ink_burst(Vector2(1080, 85), 60.0, Pal.stat("жизнь"))
-			log_v.add("лечение +%d" % roundi(add), Pal.text("жизнь"))
+			log_v.add("бокал для храбрости: +%d уверенности" % roundi(add), Pal.text("жизнь"))
 			sfx.play("rise", 1.4)
 		"reroll":
 			loadout.coins -= rules.reroll_cost(depth, rerolls)
@@ -615,7 +620,7 @@ func _do_action(what: String) -> void:
 			loadout.rank[slot] += 1
 			panel.punch(slot)
 			fx.ink_burst(panel.slot_pos.get(slot, Vector2(1100, 300)), 60.0, E.CINNABAR)
-			log_v.add("заточка слота: +%d" % loadout.rank[slot], E.INK)
+			log_v.add("стилист: %s +%d" % [BuildPanel.SLOT_NAMES[slot], loadout.rank[slot]], E.INK)
 			_refresh_card()
 			sfx.play("equip", 1.3)
 		"leave":
@@ -646,7 +651,7 @@ func _open_shop() -> void:
 		shop_cards.append(cv)
 	hud.enemy_name = ""
 	hud.banner = ""
-	log_v.add("— торговец: выберите предмет или уйдите", Pal.text("алчность"))
+	log_v.add("— секонд-хенд: выбери вещь или уходи", Pal.text("алчность"))
 	_tip("shop")
 	_refresh_actions()
 	shop_overlay.queue_redraw()
@@ -695,8 +700,8 @@ func _draw_shop_overlay() -> void:
 		var ok := loadout.coins >= int(shop_items[i]["price"])
 		o.draw_string_outline(bold, p + Vector2(-100, -160), "%d монет" % int(shop_items[i]["price"]), HORIZONTAL_ALIGNMENT_CENTER, 200, 24, 6, E.PAPER_LIGHT)
 		o.draw_string(bold, p + Vector2(-100, -160), "%d монет" % int(shop_items[i]["price"]), HORIZONTAL_ALIGNMENT_CENTER, 200, 24, Pal.text("алчность") if ok else E.CINNABAR)
-	o.draw_string_outline(bold, Vector2(380, 690), "торговец · щёлкните карту, чтобы купить · Space — уйти", HORIZONTAL_ALIGNMENT_CENTER, 600, 21, 6, E.PAPER_LIGHT)
-	o.draw_string(bold, Vector2(380, 690), "торговец · щёлкните карту, чтобы купить · Space — уйти", HORIZONTAL_ALIGNMENT_CENTER, 600, 21, E.INK)
+	o.draw_string_outline(bold, Vector2(380, 690), "секонд-хенд · щёлкни карту, чтобы купить · Space — уйти", HORIZONTAL_ALIGNMENT_CENTER, 600, 21, 6, E.PAPER_LIGHT)
+	o.draw_string(bold, Vector2(380, 690), "секонд-хенд · щёлкни карту, чтобы купить · Space — уйти", HORIZONTAL_ALIGNMENT_CENTER, 600, 21, E.INK)
 
 
 # ------------------------------------------------------------- pause
@@ -704,7 +709,7 @@ func _draw_shop_overlay() -> void:
 func _set_paused(on: bool) -> void:
 	paused = on   # the run's logic stops (fight, card); time itself keeps going for music and effects
 	Engine.time_scale = base_scale
-	hud.banner = "Пауза\nEsc — продолжить\nM — сдаться: забег засчитан, души сохранятся" if on else ""
+	hud.banner = "Пауза\nEsc — продолжить\nM — уйти домой: ночь засчитана, истории сохранятся" if on else ""
 	hud.queue_redraw()
 
 
@@ -723,7 +728,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M:
 			_set_paused(false)
 			run["killer"] = ""
-			_end_run("Забег прерван")
+			_end_run("Ушёл домой")
 		return
 	if e is InputEventKey and e.pressed and not e.echo and phase in ["drop", "shop", "dead"]:
 		var map := {KEY_H: "heal", KEY_E: "reroll", KEY_U: "sharpen", KEY_SPACE: "leave", KEY_M: "menu", KEY_R: "restart"}

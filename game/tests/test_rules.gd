@@ -100,10 +100,10 @@ func test_reroll_keeps_tags_and_curse_and_relics_have_effects() -> void:
 	var rules := RunRules.new(ct)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var it := ItemGen.roll(12, rng, rules.loot, rules.affixes, 2, "Меч", 2, {"tags": ["сталь", "ночь"]})
+	var it := ItemGen.roll(12, rng, rules.loot, rules.affixes, 2, "Комплимент", 2, {"tags": ["милитари", "нуар"]})
 	it = ItemGen.curse(it, 12, rng, rules.curses)
 	var rr := rules.reroll(it, 12, rng)
-	assert_eq(rr["tags"], ["сталь", "ночь"])
+	assert_eq(rr["tags"], ["милитари", "нуар"])
 	assert_true(bool(rr.get("cursed", false)), "reroll must not wash a curse away")
 	for i in 20:
 		var leg := ItemGen.roll(20, rng, rules.loot, rules.affixes, 3)
@@ -123,7 +123,7 @@ func test_pity_and_forge_and_tiers() -> void:
 	assert_gt(hi_c, lo_c * 2, "pity raises the relic chance")
 	for i in 200:
 		var it := ItemGen.roll(10, rng, rules.loot, rules.affixes)
-		assert_false(it["type"] in ["Копьё", "Цеп", "Перевязь", "Латные рукавицы", "Кольцо с шипом"], "Forge types are locked")
+		assert_false(it["type"] in ["Подколка", "Тирада", "Портупея", "Кожаные перчатки", "Кольцо с шипом"], "Forge types are locked")
 	for d in [1, 7, 14]:
 		for i in 30:
 			var e := LoopMath.pick_type(d, rules.enemies, rng)

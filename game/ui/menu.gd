@@ -45,7 +45,7 @@ func _layout() -> void:
 	buttons.clear()
 	match screen:
 		"main":
-			var items := [["Новый забег", "run"], ["Святилище", "shrine"], ["Бестиарий", "bestiary"], ["Настройки", "settings"], ["Выход", "quit"]]
+			var items := [["Новая ночь", "run"], ["Клуб одиноких сердец", "shrine"], ["Контакты", "bestiary"], ["Настройки", "settings"], ["Выход", "quit"]]
 			for i in items.size():
 				buttons.append({"rect": Rect2(440, 286 + i * 66, 400, 56), "label": "%d · %s" % [i + 1, items[i][0]], "do": items[i][1]})
 		"shrine":
@@ -57,7 +57,7 @@ func _layout() -> void:
 			var vs: Array = meta["vows"]
 			for i in vs.size():
 				buttons.append({"rect": Rect2(380, 282 + i * 66, 520, 60), "label": "", "do": "vow:%d" % i})
-			buttons.append({"rect": Rect2(380, 616, 250, 42), "label": "Enter · в путь", "do": "go"})
+			buttons.append({"rect": Rect2(380, 616, 250, 42), "label": "Enter · на свидания", "do": "go"})
 			buttons.append({"rect": Rect2(650, 616, 250, 42), "label": "Esc · назад", "do": "back"})
 		"settings":
 			var rows := _settings_rows()
@@ -77,7 +77,7 @@ func _settings_rows() -> Array:
 		["Полный экран: " + ("да" if bool(s["fullscreen"]) else "нет"), "fullscreen"],
 		["Подсказки: " + ("вкл" if bool(save.get("tips_on", true)) else "выкл"), "tips"]]
 	if Save.upgrade_level(save, "junk") > 0:
-		rows.append(["Сборщик хлама: " + ("вкл" if bool(s["junk_on"]) else "выкл"), "junk_on"])
+		rows.append(["Чистка гардероба: " + ("вкл" if bool(s["junk_on"]) else "выкл"), "junk_on"])
 	return rows
 
 
@@ -85,23 +85,24 @@ func _draw_overlay() -> void:
 	var o := overlay
 	var bold := Fonts.bold()
 	var reg := Fonts.regular()
-	o.draw_string(Fonts.title(), Vector2(300, 150), "РЕЛИКВАРИЙ", HORIZONTAL_ALIGNMENT_CENTER, 680, 92, E.INK)
+	o.draw_string(Fonts.title(), Vector2(300, 108), "HOT SINGLES", HORIZONTAL_ALIGNMENT_CENTER, 680, 82, E.INK)
+	o.draw_string(Fonts.title(), Vector2(300, 152), "in your dungeon", HORIZONTAL_ALIGNMENT_CENTER, 680, 40, E.CINNABAR)
 	# a parchment plate under the subtitle: the dark doorway is right behind it
-	var plate := Rect2(400, 168, 480, 76)
+	var plate := Rect2(350, 168, 580, 76)
 	o.draw_rect(plate, Color(E.PAPER_LIGHT, 0.96))
 	o.draw_rect(plate, E.INK, false, 2.0)
 	o.draw_rect(plate.grow(-5), E.INK, false, 1.0)
-	var title: String = {"main": "каждый дроп — выбор", "shrine": "Святилище", "vows": "Обеты перед забегом",
-		"bestiary": "Бестиарий", "settings": "Настройки"}[screen]
-	o.draw_string(reg, Vector2(400, 200), title, HORIZONTAL_ALIGNMENT_CENTER, 480, 26, E.INK)
-	var sub := "рекорд глубины %d · души %d · забегов %d" % [int(save["best_depth"]), int(save["souls"]), int(save["runs"])]
+	var title: String = {"main": "одинокие монстродевушки ждут твоего свайпа", "shrine": "Клуб одиноких сердец", "vows": "Челленджи на эту ночь",
+		"bestiary": "Контакты", "settings": "Настройки"}[screen]
+	o.draw_string(reg, Vector2(350, 200), title, HORIZONTAL_ALIGNMENT_CENTER, 580, 24, E.INK)
+	var sub := "рекорд: свиданий подряд %d · историй %d · ночей %d" % [int(save["best_depth"]), int(save["souls"]), int(save["runs"])]
 	if screen == "shrine":
-		sub = "души %d → скорость и удобство, не сила героя" % int(save["souls"])
+		sub = "истории %d → скорость и удобство, не обаяние" % int(save["souls"])
 	elif screen == "vows":
-		sub = "обеты делают забег труднее; душ больше: ×%s" % str(snappedf(_vow_mult(), 0.01)).replace(".", ",")
+		sub = "челленджи делают ночь труднее; историй больше: ×%s" % str(snappedf(_vow_mult(), 0.01)).replace(".", ",")
 	elif screen == "bestiary":
-		sub = "встречено %d из %d" % [_seen_count(), _all_foes().size()]
-	o.draw_string(bold, Vector2(400, 232), sub, HORIZONTAL_ALIGNMENT_CENTER, 480, 19, E.CINNABAR)
+		sub = "знакомы %d из %d" % [_seen_count(), _all_foes().size()]
+	o.draw_string(bold, Vector2(350, 232), sub, HORIZONTAL_ALIGNMENT_CENTER, 580, 19, E.CINNABAR)
 	if screen == "bestiary":
 		_draw_bestiary(o)
 	for i in buttons.size():
@@ -135,7 +136,7 @@ func _draw_upgrade(o: Node2D, r: Rect2, i: int) -> void:
 		desc = desc % str(levels[mini(lv, levels.size() - 1)]["v"]).replace(".", ",")
 	o.draw_string(Fonts.bold(), r.position + Vector2(16, 26), "%d · %s  %s" % [i + 1, u["name"], "★".repeat(lv) if lv > 0 else ""], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 130, 21, E.INK)
 	o.draw_string(Fonts.regular(), r.position + Vector2(16, 49), desc, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 130, 15, E.INK_FADED)
-	var price := "куплено" if maxed else "%d душ" % int(levels[lv]["cost"])
+	var price := "куплено" if maxed else "%d историй" % int(levels[lv]["cost"])
 	var ok := maxed or int(save["souls"]) >= int(levels[lv]["cost"])
 	o.draw_string(Fonts.bold(), r.position + Vector2(r.size.x - 124, 38), price, HORIZONTAL_ALIGNMENT_RIGHT, 110, 21, Pal.text("алчность") if ok else E.CINNABAR)
 
@@ -145,7 +146,7 @@ func _draw_vow(o: Node2D, r: Rect2, i: int) -> void:
 	var on: bool = v["id"] in save["vow_pick"]
 	o.draw_string(Fonts.bold(), r.position + Vector2(16, 26), "%d · %s %s" % [i + 1, v["name"], "✓" if on else ""], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 130, 21, E.CINNABAR if on else E.INK)
 	o.draw_string(Fonts.regular(), r.position + Vector2(16, 49), v["desc"], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 130, 15, E.INK_FADED)
-	o.draw_string(Fonts.bold(), r.position + Vector2(r.size.x - 124, 38), "+%d%% душ" % roundi(float(v["souls"]) * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 110, 19, Pal.text("алчность"))
+	o.draw_string(Fonts.bold(), r.position + Vector2(r.size.x - 124, 38), "+%d%% историй" % roundi(float(v["souls"]) * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 110, 19, Pal.text("алчность"))
 
 
 func _all_foes() -> Array:
@@ -170,12 +171,12 @@ func _draw_bestiary(o: Node2D) -> void:
 		o.draw_rect(r, E.INK, false, 1.2)
 		if e["id"] in save["seen"]:
 			var boss: bool = e in (enemies["bosses"] as Array)
-			o.draw_string(bold, r.position + Vector2(10, 22), ("босс · " if boss else "") + String(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, col_w - 20, 17, E.CINNABAR if boss else E.INK)
-			var line := "жизнь %d · урон %d · бр. %d" % [int(e["hp"]), int(e["dmg"]), int(e["armor"])]
+			o.draw_string(bold, r.position + Vector2(10, 22), ("сложный случай · " if boss else "") + String(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, col_w - 20, 17, E.CINNABAR if boss else E.INK)
+			var line := "неприст. %d · колкость %d · самолюбие %d" % [int(e["hp"]), int(e["dmg"]), int(e["armor"])]
 			o.draw_string(reg, r.position + Vector2(10, 38), line, HORIZONTAL_ALIGNMENT_LEFT, col_w - 20, 13, E.INK_FADED)
-			o.draw_string(reg, r.position + Vector2(10, 52), String(e.get("special", "")), HORIZONTAL_ALIGNMENT_LEFT, col_w - 20, 13, E.INK)
+			o.draw_string(reg, r.position + Vector2(10, 52), String(e.get("bio", e.get("special", ""))), HORIZONTAL_ALIGNMENT_LEFT, col_w - 20, 13, E.INK)
 		else:
-			o.draw_string(bold, r.position + Vector2(10, 34), "??? — ещё не встречен", HORIZONTAL_ALIGNMENT_LEFT, col_w - 20, 17, E.INK_FADED)
+			o.draw_string(bold, r.position + Vector2(10, 34), "??? — ещё не знакомы", HORIZONTAL_ALIGNMENT_LEFT, col_w - 20, 17, E.INK_FADED)
 
 
 func _vow_mult() -> float:
@@ -252,7 +253,7 @@ func _buy(i: int) -> void:
 		return
 	var cost := int(levels[lv]["cost"])
 	if int(save["souls"]) < cost:
-		_flash = "не хватает душ: нужно %d" % cost
+		_flash = "не хватает историй: нужно %d" % cost
 		overlay.queue_redraw()
 		return
 	save["souls"] = int(save["souls"]) - cost

@@ -2,7 +2,7 @@
 config_version=5
 
 [application]
-config/name="Реликварий"
+config/name="Hot Singles in Your Dungeon"
 run/main_scene="res://scenes/ui/menu.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 

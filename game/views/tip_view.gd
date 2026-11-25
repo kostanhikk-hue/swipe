@@ -3,7 +3,7 @@ extends Node2D
 ## One tip at a time; each id is shown once (ids stored in the save by the caller).
 
 const E := preload("res://scripts/engrave.gd")
-const W := 380.0
+const W := 330.0
 
 var text := ""
 var box := Vector2.ZERO
@@ -34,8 +34,7 @@ func _process(delta: float) -> void:
 
 
 func rect() -> Rect2:
-	var lines := ceili(Fonts.regular().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x / (W - 32.0)) + 1
-	var h := 44.0 + lines * 24.0
+	var h := 52.0 + Fonts.regular().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, W - 32.0, 18).y
 	var r := Rect2(box - Vector2(W / 2.0, h / 2.0), Vector2(W, h))
 	r.position.x = clampf(r.position.x, 24, 1280 - 24 - W)
 	r.position.y = clampf(r.position.y, 24, 720 - 24 - h)
@@ -59,4 +58,4 @@ func _draw() -> void:
 	draw_rect(r, Color(E.CINNABAR, a), false, 3.0)
 	draw_rect(r.grow(-5), Color(E.INK, a), false, 1.0)
 	draw_string(Fonts.bold(), r.position + Vector2(16, 26), "подсказка · щелчок — скрыть", HORIZONTAL_ALIGNMENT_LEFT, W - 32, 15, Color(E.CINNABAR, a))
-	draw_multiline_string(Fonts.regular(), r.position + Vector2(16, 52), text, HORIZONTAL_ALIGNMENT_LEFT, W - 32, 19, -1, Color(E.INK, a))
+	draw_multiline_string(Fonts.regular(), r.position + Vector2(16, 52), text, HORIZONTAL_ALIGNMENT_LEFT, W - 32, 18, -1, Color(E.INK, a))

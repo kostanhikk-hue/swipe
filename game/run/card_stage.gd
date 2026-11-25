@@ -188,7 +188,7 @@ func _commit(dec: int, v: Vector2) -> void:
 	if dec == Swipe.MELT and tuning.melt_enabled < 0.5:
 		return
 	if dec == Swipe.EQUIP and not loadout.can_equip(item):   # M05: cursed slot
-		fx.float_text("слот проклят", card.position + Vector2(0, -260), E.CINNABAR, 34)
+		fx.float_text("тут вещь бывшей", card.position + Vector2(0, -260), E.CINNABAR, 34)
 		sfx.play("block", 0.6)
 		_set_state(St.RETURN)
 		return
@@ -233,8 +233,8 @@ func _after_hit() -> void:
 			card.visible = false
 			var sp: Vector2 = panel.slot_pos.get(slot, BuildPanel.PANEL.get_center())
 			fx.ink_burst(sp, 70.0, E.CINNABAR)
-			fx.float_text("+%d%% к слоту" % roundi(float(loadout.econ["melt_bonus"]) * 100.0), sp + Vector2(-60, -10), E.CINNABAR, 26)
-			fx.float_text("+%d сила" % roundi(loadout.power() - before), card.position, E.INK, 40)
+			fx.float_text("+%d%% к месту" % roundi(float(loadout.econ["melt_bonus"]) * 100.0), sp + Vector2(-60, -10), E.CINNABAR, 26)
+			fx.float_text("+%d рейтинг" % roundi(loadout.power() - before), card.position, E.INK, 40)
 			panel.punch(slot)
 			sfx.play("melt")
 			_shake(1.4)
@@ -299,12 +299,12 @@ func _process(delta: float) -> void:
 				panel.punch(fly_slot)
 				fx.ink_burst(target, 60.0)
 				var dp := loadout.power() - before
-				fx.float_text(("+%d сила" if dp >= 0 else "−%d сила") % absi(roundi(dp)), target + Vector2(-90, -20), E.INK if dp >= 0 else E.CINNABAR, 30)
+				fx.float_text(("+%d рейтинг" if dp >= 0 else "−%d рейтинг") % absi(roundi(dp)), target + Vector2(-90, -20), E.INK if dp >= 0 else E.CINNABAR, 30)
 				if loadout.last_refund > 0:
 					_on_sold(loadout.last_refund)
 					coin_step = maxi(1, ceili(loadout.last_refund / 5.0))
 					fx.spray_coins(target, hud.coin_anchor(), 5, rng)
-					fx.float_text("+%d за старое" % loadout.last_refund, target + Vector2(-110, 14), E.INK_FADED, 22)
+					fx.float_text("+%d из комиссионки" % loadout.last_refund, target + Vector2(-110, 14), E.INK_FADED, 22)
 				sfx.play("equip")
 				_shake(1.0)
 				_set_state(St.GONE)
@@ -347,8 +347,8 @@ func _update_lean() -> void:
 	if show and dir == Swipe.EQUIP and loadout.can_equip(item):
 		panel.set_preview(slot, "%s → %s" % [BuildPanel.SLOT_NAMES[slot], item["name"]], loadout.power_if_equipped(item) - loadout.power())
 	elif show and dir == Swipe.MELT:
-		var warn := " · проклятие тоже" if loadout.is_locked(slot) else ""
-		panel.set_preview(slot, "%s: +1 заточка (+%d%%)%s" % [BuildPanel.SLOT_NAMES[slot], roundi(float(loadout.econ["melt_bonus"]) * 100.0), warn], loadout.power_if_melted(item) - loadout.power())
+		var warn := " · подвох тоже" if loadout.is_locked(slot) else ""
+		panel.set_preview(slot, "%s: на нитки (+%d%%)%s" % [BuildPanel.SLOT_NAMES[slot], roundi(float(loadout.econ["melt_bonus"]) * 100.0), warn], loadout.power_if_melted(item) - loadout.power())
 	else:
 		panel.set_preview("", "", 0.0)
 	hud.set_coins(coins_shown, loadout.sell_price(item) if show and dir == Swipe.SELL else 0)
@@ -441,7 +441,7 @@ func _undo() -> void:
 	card.scale = Vector2.ONE * 0.6
 	rise_from = HOME + Vector2(0, 40)
 	_set_state(St.RISE)
-	fx.float_text("отменено", HOME + Vector2(0, -280), E.INK, 34)
+	fx.float_text("передумал", HOME + Vector2(0, -280), E.INK, 34)
 	sfx.play("swish", 0.7)
 	_on_undo()
 

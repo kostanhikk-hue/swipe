@@ -9,8 +9,8 @@ const CORE := ["урон", "скорость", "крит", "броня", "бло
 const EXTRA := {"critdmg": "сила крита", "pen": "пробивание", "poison": "яд", "onset": "натиск", "execute": "казнь",
 	"fury": "ярость", "riposte": "ответный удар", "ward": "оберег", "thorns": "шипы", "regen": "регенерация",
 	"rest": "передышка", "vuln": "уязвимость", "greed": "алчность", "luck": "удача"}
-const SHORT := {"сила крита": "с. крита", "пробивание": "пробив.", "ответный удар": "ответ", "регенерация": "реген.",
-	"передышка": "передых.", "уязвимость": "уязвим.", "алчность": "алчность", "вампиризм": "вампир."}
+const SHORT := {"регенерация": "самообл.", "алчность": "меркант.", "натиск": "1-е впечатл.", "ответный удар": "остроумие",
+	"пробивание": "наглость", "раскованность": "раскован."}
 const ENEMY_Y := 100.0
 
 var hero := {}       # Combat.hero_from(...) dict
@@ -40,15 +40,15 @@ func _draw() -> void:
 		return
 	var reg := Fonts.regular()
 	var bold := Fonts.bold()
-	E.sheet(self, AREA, "герой")
+	E.sheet(self, AREA, "профиль")
 	var x := AREA.position.x + 18
 	var y := AREA.position.y + 74
 	var pa := Formulas.build_parts(hero, t)
 	# two big numbers
 	for i in 2:
-		var label := "атака" if i == 0 else "защита"
+		var label := "обаяние" if i == 0 else "выдержка"
 		var val := roundi(pa.x) if i == 0 else roundi(pa.y)
-		var unit := "урона/с" if i == 0 else "держит урона"
+		var unit := "в секунду" if i == 0 else "колкостей"
 		var col := Pal.text("урон") if i == 0 else Pal.text("броня")
 		var r := Rect2(x - 4, y - 28, AREA.size.x - 28, 36)
 		_head.append([r, "atk" if i == 0 else "def"])
@@ -59,7 +59,7 @@ func _draw() -> void:
 	if not enemy.is_empty():
 		var through := Formulas.armor_damage(float(hero["dmg"]), float(enemy["armor"]) * (1.0 - minf(80.0, float(hero.get("pen", 0.0))) / 100.0), t.armor_k)
 		var back := Formulas.armor_damage(float(enemy["dmg"]), float(hero["armor"]), t.armor_k) * (1.0 + float(hero.get("vuln", 0.0)) / 100.0)
-		draw_string(reg, Vector2(x, y - 6), "вы бьёте по %d · враг по вам %d" % [roundi(through), roundi(back)], HORIZONTAL_ALIGNMENT_LEFT, 300, 15, E.INK)
+		draw_string(reg, Vector2(x, y - 6), "твоя реплика %d · её колкость %d" % [roundi(through), roundi(back)], HORIZONTAL_ALIGNMENT_LEFT, 300, 15, E.INK)
 		_enemy_line()
 	y += 6
 	draw_line(Vector2(x, y), Vector2(AREA.end.x - 18, y), Color(E.INK, 0.5), 1.0)
@@ -78,7 +78,7 @@ func _draw() -> void:
 		var cy := y + (i / 2) * step
 		_cells.append([Rect2(cx - 4, cy - step + 6, col_w, step), s])
 		Pal.stat_icon(self, s, Vector2(cx + 7, cy - 6), 7.0)
-		draw_string(reg, Vector2(cx + 19, cy), SHORT.get(s, s), HORIZONTAL_ALIGNMENT_LEFT, 80, 16, Pal.text(s))
+		draw_string(reg, Vector2(cx + 19, cy), SHORT.get(s, Pal.label(s)), HORIZONTAL_ALIGNMENT_LEFT, 86, 15, Pal.text(s))
 		draw_string(bold, Vector2(cx + 82, cy), _val(s), HORIZONTAL_ALIGNMENT_RIGHT, col_w - 88, 17, E.INK)
 
 
@@ -120,47 +120,47 @@ func _note(s: String) -> String:
 	var k := t.armor_k
 	match s:
 		"урон":
-			return "Урон одного удара до брони врага. Броня врага режет его: урон × 100 / (броня + 100)."
+			return "Сила одной реплики. Её самолюбие режет её: обаяние × 100 / (самолюбие + 100)."
 		"скорость":
-			return "Ударов в секунду. Оружие задаёт базу, проворство ускоряет."
+			return "Реплик в секунду. Подкат задаёт базу, раскованность ускоряет."
 		"крит":
-			return "Шанс крита. Крит бьёт ×%s." % str(snappedf(t.crit_mult + float(hero.get("critdmg", 0.0)) / 100.0, 0.01)).replace(".", ",")
+			return "Шанс сказать идеально. Такая реплика бьёт ×%s." % str(snappedf(t.crit_mult + float(hero.get("critdmg", 0.0)) / 100.0, 0.01)).replace(".", ",")
 		"броня":
-			return "Срезает %d%% входящего урона (броня / (броня + 100))." % roundi(100.0 * float(hero["armor"]) / (float(hero["armor"]) + k))
+			return "Срезает %d%% её колкостей (самолюбие / (самолюбие + 100))." % roundi(100.0 * float(hero["armor"]) / (float(hero["armor"]) + k))
 		"блок":
-			return "Шанс целиком отразить удар врага. Не больше %d%%." % roundi(t.block_cap)
+			return "Шанс пропустить колкость мимо ушей. Не больше %d%%." % roundi(t.block_cap)
 		"вампиризм":
-			return "Доля нанесённого урона возвращается жизнью."
+			return "Доля твоего обаяния возвращается уверенностью."
 		"жизнь":
-			return "Запас здоровья. Само не восстанавливается: после победы немного, остальное — лечением (H)."
+			return "Запас уверенности. Кончится — отшили. После мэтча немного возвращается, остальное — бокал для храбрости (H)."
 		"сила крита":
-			return "Добавка к множителю крита."
+			return "Усиливает реплики «в точку»."
 		"пробивание":
-			return "Доля брони врага, которую удары не замечают (до 80%)."
+			return "Доля её самолюбия, которую ты просто не замечаешь (до 80%)."
 		"шипы":
-			return "Урон каждому, кто ударил героя."
+			return "Колет в ответ каждую, кто колет тебя."
 		"регенерация":
-			return "Жизнь в секунду во время боя."
+			return "Уверенность в секунду прямо на свидании."
 		"алчность":
-			return "Больше монет за победы и продажу."
+			return "Больше монет за мэтчи и ломбард."
 		"яд":
-			return "Доля урона удара, которая догорает ядом ещё 3 секунды."
+			return "Доля реплики, которая догорает у неё в голове ещё 3 секунды."
 		"натиск":
-			return "Прибавка к первому удару в каждом бою."
+			return "Прибавка к первой реплике на каждом свидании."
 		"казнь":
-			return "Прибавка к урону, когда у врага меньше 30% жизни."
+			return "Прибавка к обаянию, когда её неприступность ниже 30%."
 		"ярость":
-			return "Прибавка к урону, когда у героя меньше 35% жизни."
+			return "Прибавка к обаянию, когда твоя уверенность ниже 35%."
 		"ответный удар":
-			return "После блока герой бьёт в ответ этой долей урона."
+			return "Отшутился — и тут же ответил этой долей обаяния."
 		"оберег":
-			return "Щит в начале каждого боя: поглощает столько урона."
+			return "В начале свидания столько колкостей просто не задевают."
 		"передышка":
-			return "Дополнительная доля жизни после каждой победы."
+			return "Дополнительная уверенность после каждого мэтча."
 		"уязвимость":
-			return "Проклятие: входящий урон больше на столько процентов."
+			return "Подвох вещи бывшей: её колкости больнее на столько процентов."
 		"удача":
-			return "Редкие и легендарные вещи падают чаще."
+			return "Дизайнерские и фамильные подарки чаще."
 	return ""
 
 
@@ -175,15 +175,15 @@ func hover_at(p: Vector2) -> Dictionary:
 	for h in _head:
 		if (h[0] as Rect2).has_point(p):
 			if h[1] == "atk":
-				return {"title": "Атака", "title_color": Pal.text("урон"), "lines": [
-					["Средний урон в секунду с критами, ядом и шипами — по врагу с бронёй 20.", E.INK],
-					["Растёт от урона, скорости, крита, пробивания.", E.INK_FADED]]}
-			return {"title": "Защита", "title_color": Pal.text("броня"), "lines": [
-				["Сколько урона врага герой выдержит с полной жизнью — с учётом брони, блока, вампиризма и оберега.", E.INK],
-				["Растёт от жизни, брони, блока, вампиризма.", E.INK_FADED]]}
+				return {"title": "Обаяние", "title_color": Pal.text("урон"), "lines": [
+					["Сколько впечатления ты производишь в секунду — с репликами «в точку», осадочком и язвительностью; против девушки с самолюбием 20.", E.INK],
+					["Растёт от обаяния, темпа, «в точку», наглости.", E.INK_FADED]]}
+			return {"title": "Выдержка", "title_color": Pal.text("броня"), "lines": [
+				["Сколько её колкостей ты вынесешь с полной уверенностью — с учётом самолюбия, отшучивания, подпитки и пофигизма.", E.INK],
+				["Растёт от уверенности, самолюбия, отшучивания, подпитки.", E.INK_FADED]]}
 	for c in _cells:
 		if (c[0] as Rect2).has_point(p):
-			return {"title": "%s: %s" % [c[1], _val(c[1])], "title_color": Pal.text(c[1]), "lines": [[_note(c[1]), E.INK]]}
+			return {"title": "%s: %s" % [Pal.label(c[1]), _val(c[1])], "title_color": Pal.text(c[1]), "lines": [[_note(c[1]), E.INK]]}
 	return {}
 
 
@@ -213,7 +213,7 @@ func _enemy_line() -> void:
 	var widths := []
 	var total := 0.0
 	for p in parts:
-		var w: float = 22.0 + reg.get_string_size(SHORT.get(p[0], p[0]) + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + bold.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
+		var w: float = 22.0 + reg.get_string_size(SHORT.get(p[0], Pal.label(p[0])) + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + bold.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
 		widths.append(w)
 		total += w
 	var x := 640.0 - total / 2.0
@@ -223,7 +223,7 @@ func _enemy_line() -> void:
 	for i in parts.size():
 		var p: Array = parts[i]
 		Pal.stat_icon(self, p[0], Vector2(x + 8, ENEMY_Y + 13), 7.0)
-		var nm: String = SHORT.get(p[0], p[0]) + " "
+		var nm: String = SHORT.get(p[0], Pal.label(p[0])) + " "
 		draw_string(reg, Vector2(x + 18, ENEMY_Y + 20), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, E.INK_FADED)
 		var nw := reg.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		draw_string(bold, Vector2(x + 18 + nw, ENEMY_Y + 20), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Pal.text(p[0]))
@@ -233,14 +233,14 @@ func _enemy_line() -> void:
 func _enemy_tip() -> Dictionary:
 	var lines := []
 	var through := Formulas.armor_damage(float(hero["dmg"]), float(enemy["armor"]) * (1.0 - minf(80.0, float(hero.get("pen", 0.0))) / 100.0), t.armor_k)
-	lines.append(["Ваш удар после его брони: %d (без крита)." % roundi(through), E.INK])
-	lines.append(["Его удар после вашей брони: %d." % roundi(Formulas.armor_damage(float(enemy["dmg"]), float(hero["armor"]), t.armor_k)), E.CINNABAR])
+	lines.append(["Твоя реплика сквозь её самолюбие: %d (без «в точку»)." % roundi(through), E.INK])
+	lines.append(["Её колкость сквозь твоё самолюбие: %d." % roundi(Formulas.armor_damage(float(enemy["dmg"]), float(hero["armor"]), t.armor_k)), E.CINNABAR])
 	if float(enemy.get("poison", 0)) > 0:
-		lines.append(["Яд: удары жгут ещё 3 с.", Pal.text("яд")])
+		lines.append(["Оставляет осадочек: колкости жгут ещё 3 с.", Pal.text("яд")])
 	if float(enemy.get("steal", 0)) > 0:
-		lines.append(["Каждый удар крадёт монеты.", Pal.text("алчность")])
+		lines.append(["На свидании платишь ты: каждая её реплика стоит монет.", Pal.text("алчность")])
 	if int(enemy.get("stun", 0)) > 0:
-		lines.append(["Каждый %d-й удар оглушает героя." % int(enemy["stun"]), E.CINNABAR])
+		lines.append(["Каждая %d-я её реплика лишает тебя дара речи." % int(enemy["stun"]), E.CINNABAR])
 	if float(enemy.get("thorns", 0)) > 0:
-		lines.append(["Шипы: ранят за каждый ваш удар.", Pal.text("шипы")])
-	return {"title": "враг", "lines": lines}
+		lines.append(["Язвительна: колет за каждую твою реплику.", Pal.text("шипы")])
+	return {"title": String(enemy.get("name", "она")), "lines": lines}

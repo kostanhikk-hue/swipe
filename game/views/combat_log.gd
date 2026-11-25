@@ -23,10 +23,11 @@ func clear_log() -> void:
 func _draw() -> void:
 	var reg := Fonts.regular()
 	draw_line(AREA.position + Vector2(8, 0), Vector2(AREA.end.x - 8, AREA.position.y), Color(E.INK, 0.5), 1.0)
-	draw_string(reg, AREA.position + Vector2(8, 16), "ход боя", HORIZONTAL_ALIGNMENT_LEFT, 120, 13, E.INK_FADED)
+	draw_string(reg, AREA.position + Vector2(8, 16), "переписка", HORIZONTAL_ALIGNMENT_LEFT, 120, 13, E.INK_FADED)
 	var y := AREA.end.y - 6
 	for i in range(lines.size() - 1, -1, -1):
 		var age := lines.size() - 1 - i
 		var col: Color = lines[i][1]
-		draw_string(reg if age > 0 else Fonts.bold(), Vector2(AREA.position.x + 8, y), lines[i][0], HORIZONTAL_ALIGNMENT_LEFT, AREA.size.x - 16, 16, Color(col, 1.0 - age * 0.12))
+		var f: Font = reg if age > 0 else Fonts.bold()
+		draw_string(f, Vector2(AREA.position.x + 8, y), lines[i][0], HORIZONTAL_ALIGNMENT_LEFT, AREA.size.x - 16, Fonts.fit(f, lines[i][0], 16, AREA.size.x - 16.0), Color(col, 1.0 - age * 0.12))
 		y -= 23
