@@ -210,6 +210,9 @@ func _resonance(x: float, y: float, rng: RandomNumberGenerator) -> void:
 		draw_string(bold if lv > 0 else reg, Vector2(x, y), "%s %d/%d" % [tg, n, nxt], HORIZONTAL_ALIGNMENT_LEFT, 110, 17, E.INK if lv > 0 else E.INK_FADED)
 		if lv > 0:
 			draw_string(bold, Vector2(x + 104, y), "+%d %s" % [roundi(float(r["v"][lv - 1])), _short(r["stat"])], HORIZONTAL_ALIGNMENT_LEFT, 130, 15, Pal.text(r.get("stat", "")))
+			if r.has("stat2"):
+				y += 17
+				draw_string(bold, Vector2(x + 104, y), "+%d %s" % [roundi(float(r["v2"][lv - 1])), _short(r["stat2"])], HORIZONTAL_ALIGNMENT_LEFT, 130, 15, Pal.text(r.get("stat2", "")))
 		y += 21
 
 

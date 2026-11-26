@@ -50,3 +50,45 @@ func test_resonance_levels() -> void:
 	var res: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/m04/resonance.json"))
 	assert_eq(lo.resonance_level(int(lo.tag_counts()["готика"])), 1)
 	assert_almost_eq(float(lo.total_stats()["вампиризм"]), float(res["tags"]["готика"]["v"][0]), 0.001)
+
+
+func _pair(hero_extra := {}, enemy_extra := {}) -> Array:
+	var hero := {"hp": 100.0, "max_hp": 100.0, "dmg": 10.0, "speed": 1.0, "armor": 0.0, "crit": 0.0, "block": 0.0, "vamp": 0.0}
+	var enemy := {"hp": 100.0, "max_hp": 100.0, "dmg": 1.0, "speed": 0.01, "armor": 0.0, "crit": 0.0, "block": 0.0, "vamp": 0.0}
+	hero.merge(hero_extra, true)
+	enemy.merge(enemy_extra, true)
+	return [hero, enemy]
+
+
+func test_no_one_shots_hit_caps() -> void:
+	var t := CombatTuning.new()
+	t.hit_cap = 0.2
+	t.foe_hit_cap = 0.1
+	var p := _pair({"dmg": 5000.0}, {"dmg": 5000.0, "speed": 1.0})
+	var c := Combat.new(p[0], p[1], t, 3)
+	c.advance(0.75)   # hero hits at 0.3 s, she answers at 0.7 s
+	assert_almost_eq(float(c.f["enemy"]["hp"]), 80.0, 0.01, "one hit takes at most 20% of her")
+	assert_almost_eq(float(c.f["hero"]["hp"]), 90.0, 0.01, "her hit takes at most 10% of the hero")
+
+
+func test_first_impression_floor_keeps_dates_long() -> void:
+	var t := CombatTuning.new()
+	t.impression_time = 7.0
+	var p := _pair({"dmg": 400.0, "speed": 5.0})
+	var c := Combat.new(p[0], p[1], t, 5)
+	c.advance(6.9)
+	assert_false(c.over, "nobody leaves a date before 7 s")
+	assert_gt(float(c.f["enemy"]["hp"]), 0.0)
+	c.advance(1.0)
+	assert_true(c.over)
+	assert_eq(c.winner, "hero")
+	assert_gte(c.time, 7.0)
+
+
+func test_poison_respects_first_impression() -> void:
+	var t := CombatTuning.new()
+	t.impression_time = 7.0
+	var p := _pair({"dmg": 60.0, "poison": 500.0})
+	var c := Combat.new(p[0], p[1], t, 5)
+	c.advance(5.0)
+	assert_false(c.over, "damage over time can't end a date early either")

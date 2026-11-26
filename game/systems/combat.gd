@@ -40,6 +40,7 @@ func _init(hero: Dictionary, enemy: Dictionary, tuning: CombatTuning, seed_value
 		a["hits"] = 0
 		a["shield"] = float(a.get("ward", 0.0))
 		a["thorns"] = float(a.get("thorns", 0.0))
+		a["hp0"] = float(a["hp"])
 		if not a.has("flags"):
 			a["flags"] = []
 
@@ -105,7 +106,7 @@ func _die(side: String, out: Array) -> void:
 func _tick_regen(side: String, a: Dictionary, h: float, out: Array) -> void:
 	var rg := float(a.get("regen", 0.0))
 	if rg < 0.0:   # M05 curse: bleeding
-		a["hp"] = maxf(0.0, a["hp"] + rg * h)
+		_lose(a, -rg * h)
 		if a["hp"] <= 0.0:
 			_die(side, out)
 	elif rg > 0.0 and a["hp"] < a["max_hp"]:
@@ -123,7 +124,7 @@ func _tick_poison(side: String, a: Dictionary, h: float, out: Array) -> void:
 		return
 	var d := minf(pool, maxf(pool / POISON_TIME, 2.0) * h)
 	a["poison_pool"] = pool - d
-	a["hp"] = maxf(0.0, a["hp"] - d)
+	d = _lose(a, d)
 	a["poison_acc"] += d
 	if a["poison_acc"] >= maxf(3.0, float(a["max_hp"]) * 0.03) or (a["poison_pool"] <= 0.0 and a["poison_acc"] >= 1.0):
 		out.append({"t": time, "kind": "poison", "src": side, "amount": a["poison_acc"]})
@@ -134,14 +135,36 @@ func _tick_poison(side: String, a: Dictionary, h: float, out: Array) -> void:
 
 ## Damage that reaches `b` after its shield and vulnerability; returns HP actually lost.
 func _take(b: Dictionary, raw: float) -> float:
-	var dmg := raw * (1.0 + float(b.get("vuln", 0.0)) / 100.0)
+	var dmg := _capped(b, raw * (1.0 + float(b.get("vuln", 0.0)) / 100.0))
 	var sh: float = b["shield"]
 	if sh > 0.0:
 		var ab := minf(sh, dmg)
 		b["shield"] = sh - ab
 		dmg -= ab
-	b["hp"] = maxf(0.0, b["hp"] - dmg)
-	return dmg
+	return _lose(b, dmg)
+
+
+## First impression: during the first impression_time seconds HP can't fall below a floor that
+## shrinks linearly from the HP at the start of the date to 0 — nobody leaves a date earlier.
+func floor_of(a: Dictionary) -> float:
+	if t.impression_time <= 0.0 or time >= t.impression_time:
+		return 0.0
+	return float(a["hp0"]) * (1.0 - time / t.impression_time)
+
+
+func _lose(a: Dictionary, amount: float) -> float:
+	var before: float = a["hp"]
+	a["hp"] = maxf(minf(before, floor_of(a)), before - amount)
+	return before - float(a["hp"])
+
+
+## No one-shots: a single hit never takes more than hit_cap of the target's max HP.
+func _capped(b: Dictionary, dmg: float) -> float:
+	return minf(dmg, float(b["max_hp"]) * cap_of(b))
+
+
+func cap_of(b: Dictionary) -> float:
+	return t.hit_cap if b == f["enemy"] else t.foe_hit_cap
 
 
 func _armor_of(a: Dictionary, b: Dictionary) -> float:
@@ -175,7 +198,7 @@ func _attack(side: String, out: Array) -> void:
 		raw *= 1.0 + float(a.get("fury", 0.0)) / 100.0
 	if side == "enemy" and enraged:
 		raw *= 1.0 + enrage_rate * (time - limit)
-	var dmg := Formulas.armor_damage(raw, _armor_of(a, b), t.armor_k)
+	var dmg := minf(Formulas.armor_damage(raw, _armor_of(a, b), t.armor_k), float(b["max_hp"]) * cap_of(b))
 	var lost := _take(b, dmg)
 	out.append({"t": time, "kind": "crit" if is_crit else "hit", "src": side, "amount": lost})
 	var po := float(a.get("poison", 0.0))

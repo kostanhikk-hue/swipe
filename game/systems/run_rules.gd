@@ -67,7 +67,9 @@ func enemy_for(depth: int, rng: RandomNumberGenerator) -> Dictionary:
 			e = r[0]
 			mod = r[1]
 			elite = true
-	e["hp"] *= vow_mult("enemy_hp")
+	var tr := LoopMath.tier(depth, enemies) - 1   # a new circle after each boss: stricter ladies
+	e["hp"] *= vow_mult("enemy_hp") * float((enemies.get("tier_hp", [1.0]) as Array)[mini(tr, (enemies.get("tier_hp", [1.0]) as Array).size() - 1)])
+	e["dmg"] *= float((enemies.get("tier_dmg", [1.0]) as Array)[mini(tr, (enemies.get("tier_dmg", [1.0]) as Array).size() - 1)])
 	e["max_hp"] = e["hp"]
 	e["dmg"] *= vow_mult("enemy_dmg")
 	return {"def": d, "fighter": e, "boss": boss, "elite": elite, "mod": mod}
@@ -113,7 +115,11 @@ func min_rarity(boss: bool, elite: bool) -> int:
 func drop(depth: int, rng: RandomNumberGenerator, lo: Loadout, boss: bool, elite: bool) -> Dictionary:
 	var st := lo.total_stats()
 	var opts := {"bias_tag": lo.top_tag(), "pity": pity, "luck": maxf(0.0, float(st.get("удача", 0.0))), "forge": forge}
-	var it := ItemGen.roll(depth, rng, loot, affixes, min_rarity(boss, elite), "", -1, opts)
+	var force := ""
+	if lo.equipped["weapon"].is_empty() and not boss:   # no weapon yet: the next gift is always a line to say
+		var ws: Array = (loot["types"] as Array).filter(func(t): return t["slot"] == "weapon" and (forge or not bool(t.get("forge", false))))
+		force = String(ws[rng.randi() % ws.size()]["name"])
+	var it := ItemGen.roll(depth, rng, loot, affixes, min_rarity(boss, elite), force, -1, opts)
 	pity = 0 if int(it["rarity"]) == 3 else (pity + 1 if depth >= int(loot["rarity_min_depth"][3]) else pity)
 	return ItemGen.maybe_curse(it, depth, rng, curses, boss)
 

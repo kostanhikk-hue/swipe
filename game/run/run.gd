@@ -187,6 +187,7 @@ func _spawn_enemy() -> void:
 	hud.enemy_name = "%s · %d" % [nm, depth]
 	hud.enemy_hp = cur_enemy["hp"]
 	hud.enemy_hp_max = cur_enemy["max_hp"]
+	hud.enemy_floor = 0.0
 	_sync_hud()
 	_seen(String(d["id"]))
 	log_v.add("— свидание №%d: %s" % [depth, d["name"]], E.CINNABAR if is_boss or is_elite else E.INK_FADED)
@@ -270,6 +271,7 @@ func _process(delta: float) -> void:
 			if phase == "fight":
 				hero_hp = combat.f["hero"]["hp"]
 				hud.enemy_hp = combat.f["enemy"]["hp"]
+				hud.enemy_floor = combat.floor_of(combat.f["enemy"]) / maxf(1.0, float(combat.f["enemy"]["max_hp"]))
 				_sync_hud()
 		"death":
 			if ph_t > 0.7:

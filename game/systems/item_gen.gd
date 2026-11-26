@@ -1,6 +1,6 @@
 class_name ItemGen
 ## M02 item generator: type (fixed profile) + rarity (gated by depth) + affixes allowed for the slot
-## (one per stat) + 0–2 tags. Flat stats grow +8%/depth, percent stats +3%/depth.
+## (one per stat) + 0–2 tags; each tag pulls one affix from its theme (loot.tag_themes): style = build. Flat stats grow +8%/depth, percent stats +3%/depth.
 ## Legendary = a relic: a named unique base with an effect (data: loot.uniques) + 5 affixes ×1.3.
 ## opts: bias_tag (build's main tag), tags (keep these tags — reroll), pity (drops since a relic),
 ## luck (% rarer), forge (allow Forge types).
@@ -11,7 +11,7 @@ static func roll(depth: int, rng: RandomNumberGenerator, loot: Dictionary, aff: 
 	var forge := bool(opts.get("forge", false))
 	var types: Array = (loot["types"] as Array).filter(func(t): return forge or not bool(t.get("forge", false)))
 	var r := maxi(min_rarity, _rarity(depth, rng, loot, int(opts.get("pity", 0)), float(opts.get("luck", 0.0)))) if force_rarity < 0 else force_rarity
-	var base: Dictionary = types[rng.randi() % types.size()]
+	var base: Dictionary = _weighted(types, rng)
 	var unique := {}
 	for u in loot.get("uniques", []):
 		if u["name"] == force_type:
@@ -45,17 +45,27 @@ static func roll(depth: int, rng: RandomNumberGenerator, loot: Dictionary, aff: 
 	var slot: String = base["slot"]
 	var pool: Array = (aff["affixes"] as Array).filter(func(a): return slot in a["slots"])
 	var picked := []
+	var tags: Array = (opts["tags"] as Array).duplicate() if opts.has("tags") else _tags(rng, loot, String(opts.get("bias_tag", "")))
+	var themes: Dictionary = loot.get("tag_themes", {})
 	for i in n:
 		if pool.is_empty():
 			break
-		var a: Dictionary = pool.pop_at(rng.randi() % pool.size())
+		var pick := rng.randi() % pool.size()
+		if i < tags.size():   # the style carries its own property: the i-th affix comes from the i-th tag's theme
+			var th: Array = themes.get(tags[i], [])
+			var idx := []
+			for j in pool.size():
+				if pool[j]["stat"] in th:
+					idx.append(j)
+			if not idx.is_empty():
+				pick = idx[rng.randi() % idx.size()]
+		var a: Dictionary = pool.pop_at(pick)
 		picked.append(a)
 		var k: String = a["stat"]
 		var v := float(a["v"]) * (pct_k if k in pct else flat_k) * rng.randf_range(0.8, 1.25)
 		if r == 3:
 			v *= float(aff["legend_mult"])
 		stats[k] = float(stats.get(k, 0.0)) + (snappedf(v, 0.1) if k == "регенерация" else roundf(maxf(1.0, v)))
-	var tags: Array = (opts["tags"] as Array).duplicate() if opts.has("tags") else _tags(rng, loot, String(opts.get("bias_tag", "")))
 	var nm: String = base["name"]
 	if unique.is_empty():
 		if r == 1 and not picked.is_empty():
@@ -71,6 +81,19 @@ static func roll(depth: int, rng: RandomNumberGenerator, loot: Dictionary, aff: 
 		it["effect"] = unique["effect"]
 		it["flags"] = (unique.get("flags", []) as Array).duplicate()
 	return it
+
+
+## Item type by its weight "w" (weapons drop more often: the weapon carries the build).
+static func _weighted(types: Array, rng: RandomNumberGenerator) -> Dictionary:
+	var total := 0.0
+	for ty in types:
+		total += float(ty.get("w", 1.0))
+	var p := rng.randf() * total
+	for ty in types:
+		p -= float(ty.get("w", 1.0))
+		if p <= 0.0:
+			return ty
+	return types[-1]
 
 
 static func _tags(rng: RandomNumberGenerator, loot: Dictionary, bias: String) -> Array:

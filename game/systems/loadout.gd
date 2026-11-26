@@ -121,6 +121,8 @@ func resonance_stats(counts: Dictionary) -> Dictionary:
 		if lv > 0 and resonance["tags"].has(tg):
 			var r: Dictionary = resonance["tags"][tg]
 			out[r["stat"]] = float(out.get(r["stat"], 0.0)) + float(r["v"][lv - 1])
+			if r.has("stat2"):   # each style gives two linked stats: a build, not a single number
+				out[r["stat2"]] = float(out.get(r["stat2"], 0.0)) + float(r["v2"][lv - 1])
 	return out
 
 
@@ -138,6 +140,8 @@ func resonance_change(item: Dictionary) -> String:
 			var r: Dictionary = resonance["tags"][tg]
 			var s := "%s %d: " % [tg, int(after.get(tg, 0))]
 			s += ("+%d %s" % [roundi(float(r["v"][a - 1])), Pal.label(r["stat"])]) if a > b else "образ распадается"
+			if a > b and r.has("stat2"):
+				s += ", +%d %s" % [roundi(float(r["v2"][a - 1])), Pal.label(r["stat2"])]
 			if s not in parts:
 				parts.append(s)
 	return " · ".join(parts)

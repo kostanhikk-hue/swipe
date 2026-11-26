@@ -152,3 +152,24 @@ func test_save_v2_to_v3() -> void:
 	var fresh := Save._migrate({"schema": 3, "best_depth": 0})
 	assert_eq(int(fresh["runs"]), 0)
 	assert_eq(int(fresh["souls"]), 0)
+
+
+func test_style_carries_its_property() -> void:
+	var loot: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/m03/loot.json"))
+	var aff: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/m02/affixes.json"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for i in 40:
+		var it := ItemGen.roll(20, rng, loot, aff, 2, "Комплимент", 2, {"tags": ["нуар"]})
+		var themed := (loot["tag_themes"]["нуар"] as Array).any(func(k): return (it["stats"] as Dictionary).has(k))
+		assert_true(themed, "a нуар item rolls a crit-theme affix")
+
+
+func test_first_gift_is_a_weapon() -> void:
+	var ct := CombatTuning.new()
+	var rules := RunRules.new(ct)
+	var lo := Loadout.new(ECON, {})
+	var rng := RandomNumberGenerator.new()
+	for s in 30:
+		rng.seed = s
+		assert_eq(rules.drop(1, rng, lo, false, false)["slot"], "weapon")

@@ -13,6 +13,7 @@ var hp_max := 120.0
 var enemy_name := ""
 var enemy_hp := 0.0
 var enemy_hp_max := 1.0
+var enemy_floor := 0.0   # "знакомство": share of her max HP she can't drop below yet (0 = over)
 var show_hints := true
 var banner := ""
 var enemy_note := ""
@@ -69,6 +70,12 @@ func _draw() -> void:
 		var hp_txt := "неприступность %d / %d" % [ceili(enemy_hp), roundi(enemy_hp_max)]
 		draw_string_outline(bold, Vector2(490, 88), hp_txt, HORIZONTAL_ALIGNMENT_CENTER, 300, 14, 4, E.PAPER_LIGHT)
 		draw_string(bold, Vector2(490, 88), hp_txt, HORIZONTAL_ALIGNMENT_CENTER, 300, 14, E.INK)
+		if enemy_floor > 0.0:   # знакомство: a receding veil she won't fall below yet
+			var fx := 490.0 + 300.0 * clampf(enemy_floor, 0.0, 1.0)
+			draw_rect(Rect2(490, 74, fx - 490.0, 16), Color(E.INK, 0.45))
+			draw_line(Vector2(fx, 68), Vector2(fx, 96), E.INK, 2.0)
+			draw_string_outline(bold, Vector2(372, 88), "знакомство", HORIZONTAL_ALIGNMENT_RIGHT, 108, 15, 4, E.PAPER_LIGHT)
+			draw_string(bold, Vector2(372, 88), "знакомство", HORIZONTAL_ALIGNMENT_RIGHT, 108, 15, E.INK)
 	if enemy_note != "":   # her profile at the bottom: bio (italic-ish ink) + what she wants (cinnabar)
 		var lines := enemy_note.split("\n")
 		var w := 0.0
