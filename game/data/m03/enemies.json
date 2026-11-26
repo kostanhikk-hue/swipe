@@ -195,7 +195,7 @@
    "name": "Звонарка",
    "shape": "golem",
    "hp": 80,
-   "dmg": 10,
+   "dmg": 12,
    "speed": 0.7,
    "armor": 40,
    "crit": 0,
@@ -213,8 +213,8 @@
    "id": "widow",
    "name": "Чёрная вдова",
    "shape": "wraith",
-   "hp": 85,
-   "dmg": 14,
+   "hp": 90,
+   "dmg": 13,
    "speed": 1.1,
    "armor": 15,
    "crit": 15,
@@ -249,8 +249,8 @@
   }
  ],
  "boss_mult": {
-  "hp": 1.4,
-  "dmg": 0.7,
+  "hp": 1.35,
+  "dmg": 0.75,
   "armor": 1.0
  },
  "boss_reward": {
@@ -266,7 +266,7 @@
  "elite": {
   "every": 5,
   "hp": 1.05,
-  "dmg": 1.0,
+  "dmg": 0.8,
   "coins_mult": 2,
   "min_rarity": 1,
   "mods": [
@@ -312,15 +312,15 @@
   "rate": 0.25,
   "hard_mult": 4
  },
- "coins_per_depth": 0.6,
+ "coins_per_depth": 0.5,
  "tier_hp": [
   1.0,
-  1.45,
+  1.65,
   2.05
  ],
  "tier_dmg": [
   1.0,
-  1.6,
-  1.9
+  1.7,
+  1.85
  ]
 }

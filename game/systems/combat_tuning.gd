@@ -5,6 +5,7 @@ extends Resource
 @export_range(10.0, 400.0, 5.0) var armor_k := 100.0           ## damage × K/(armor+K)
 @export_range(0.05, 1.0, 0.01) var hit_cap := 1.0              ## hero's hit takes at most this share of her max HP (no one-shots)
 @export_range(0.05, 1.0, 0.01) var foe_hit_cap := 1.0          ## her hit takes at most this share of the hero's max HP
+@export_range(0.05, 1.0, 0.01) var boss_hit_cap := 1.0         ## same for a boss (hits harder, still no one-shots)
 @export_range(1.0, 4.0, 0.05) var crit_mult := 2.0
 @export_range(0.0, 90.0, 1.0) var block_cap := 60.0            ## % max block chance
 @export_range(5.0, 60.0, 1.0) var time_limit := 30.0           ## s; after it the enemy enrages

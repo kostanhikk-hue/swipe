@@ -1,8 +1,8 @@
 {
  "heal": {
   "pct": 0.3,
-  "base": 7,
-  "per_depth": 1.2
+  "base": 9,
+  "per_depth": 1.0
  },
  "reroll": {
   "base": 4,
@@ -10,9 +10,9 @@
   "per_use": 3
  },
  "sharpen": {
-  "base": 14,
+  "base": 16,
   "per_rank": 10,
-  "per_rank2": 4,
+  "per_rank2": 2,
   "per_depth": 0.5
  },
  "shop": {

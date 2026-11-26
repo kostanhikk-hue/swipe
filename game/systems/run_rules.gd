@@ -82,6 +82,8 @@ func time_limit(boss: bool) -> float:
 func make_combat(hero: Dictionary, foe: Dictionary, boss: bool, seed_value: int) -> Combat:
 	var c := Combat.new(hero, foe, ct, seed_value)
 	c.limit = time_limit(boss)
+	if boss:
+		c.foe_cap = ct.boss_hit_cap
 	var en: Dictionary = enemies.get("enrage", {})
 	c.enrage_rate = float(en.get("rate", 0.25))
 	c.hard_mult = float(en.get("hard_mult", 4.0))

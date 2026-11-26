@@ -21,6 +21,7 @@ var limit := 30.0        # seconds; after it the enemy enrages (no instant loss)
 var enrage_rate := 0.25  # enemy damage +x per second past the limit
 var hard_mult := 4.0     # safety stop at limit × hard_mult
 var enraged := false
+var foe_cap := -1.0      # per-fight override of foe_hit_cap (bosses); < 0 = tuning value
 var f := {}
 
 
@@ -164,7 +165,9 @@ func _capped(b: Dictionary, dmg: float) -> float:
 
 
 func cap_of(b: Dictionary) -> float:
-	return t.hit_cap if b == f["enemy"] else t.foe_hit_cap
+	if b == f["enemy"]:
+		return t.hit_cap
+	return foe_cap if foe_cap >= 0.0 else t.foe_hit_cap
 
 
 func _armor_of(a: Dictionary, b: Dictionary) -> float:
