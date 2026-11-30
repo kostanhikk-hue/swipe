@@ -12,6 +12,7 @@ var vows: Array = []         # chosen vow dicts (data/m08/meta.json)
 var forge := false           # meta: Forge unlocks extra item types
 var pity := 0                # drops since the last relic
 var price_mult := 1.0
+var first_night := false     # onboarding: the very first run ends early (enemies.first_night after the tutorial)
 
 
 func _init(tuning: CombatTuning, vow_list: Array = [], forge_on := false) -> void:
@@ -70,6 +71,10 @@ func enemy_for(depth: int, rng: RandomNumberGenerator) -> Dictionary:
 	var tr := LoopMath.tier(depth, enemies) - 1   # a new circle after each boss: stricter ladies
 	e["hp"] *= vow_mult("enemy_hp") * float((enemies.get("tier_hp", [1.0]) as Array)[mini(tr, (enemies.get("tier_hp", [1.0]) as Array).size() - 1)])
 	e["dmg"] *= float((enemies.get("tier_dmg", [1.0]) as Array)[mini(tr, (enemies.get("tier_dmg", [1.0]) as Array).size() - 1)])
+	if first_night and depth > ct.tutorial_depth:   # the first night is short: you learn the club exists
+		var fn: Dictionary = enemies.get("first_night", {})
+		e["hp"] *= float(fn.get("hp", 1.0))
+		e["dmg"] *= float(fn.get("dmg", 1.0))
 	e["max_hp"] = e["hp"]
 	e["dmg"] *= vow_mult("enemy_dmg")
 	return {"def": d, "fighter": e, "boss": boss, "elite": elite, "mod": mod}

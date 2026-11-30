@@ -13,7 +13,7 @@ const VECTORS := {
 	"pierce": {"пробивание": 0.8, "урон": 0.8, "tag": "гранж"},
 	"vital": {"жизнь": 0.15, "регенерация": 8.0, "передышка": 4.0, "оберег": 0.3, "tag": "невинность"},
 	"poison": {"яд": 1.0, "казнь": 0.4, "tag": "роковой"},
-	"thorns": {"шипы": 6.0, "ответный удар": 0.6, "блок": 0.8, "броня": 0.3, "tag": "милитари"},
+	"reflect": {"отражение": 2.0, "шипы": 3.0, "ответный удар": 0.4, "броня": 0.3, "tag": "милитари"},
 	"greed": {"алчность": 0.8, "удача": 0.6, "проворство": 0.5, "tag": "гламур"},
 	"tempo": {"проворство": 1.2, "натиск": 0.15},
 	"rage": {"ярость": 0.8, "казнь": 0.8},
@@ -80,6 +80,8 @@ func _initialize() -> void:
 				ct.set(kv.get_slice(":", 0), float(kv.get_slice(":", 1)))
 	vec = VECTORS.get(policy, {})
 	var god := "--god" in OS.get_cmdline_user_args()
+	var first := "--first" in OS.get_cmdline_user_args()   # onboarding night: first_night enemies + guided drops
+	var guided: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://data/onboarding/tips.json")) as Dictionary)["guided_drops"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--commit="):
 			commit = float(a.get_slice("=", 1))
@@ -100,6 +102,7 @@ func _initialize() -> void:
 		rng.seed = 7919 * (seed0 + r) + 13
 		var rules := RunRules.new(ct, [], false)
 		_jset(rules)
+		rules.first_night = first
 		lo = Loadout.new(econ, {}, ct)
 		var hp := -1.0
 		var depth := 1
@@ -134,7 +137,7 @@ func _initialize() -> void:
 						hh = maxf(hh, float(ev["amount"]) / emax)
 					else:
 						eh = maxf(eh, float(ev["amount"]) / maxhp)
-				if ev["src"] == "hero" and depth > 15 and depth <= 30 and k in ["hit", "crit", "poison", "thorns", "riposte"]:
+				if ev["src"] == "hero" and depth > 15 and depth <= 30 and k in ["hit", "crit", "poison", "thorns", "riposte", "reflect"]:
 					var kk := k
 					if k == "poison":
 						kk = "poison"   # poison ticks are reported on the poisoned side
@@ -183,7 +186,7 @@ func _initialize() -> void:
 			if depth == 30:
 				reached30 += 1
 				var st := lo.total_stats()
-				for kk in ["урон", "скорость", "проворство", "крит", "сила крита", "пробивание", "яд", "броня", "блок", "шипы", "ответный удар", "вампиризм", "регенерация", "жизнь", "алчность", "ярость", "казнь"]:
+				for kk in ["урон", "скорость", "проворство", "крит", "сила крита", "пробивание", "яд", "броня", "блок", "шипы", "отражение", "ответный удар", "вампиризм", "регенерация", "жизнь", "алчность", "ярость", "казнь"]:
 					key_at30[kk] = float(key_at30.get(kk, 0.0)) + float(st.get(kk, 0.0))
 				key_at30["hp"] = float(key_at30.get("hp", 0.0)) + maxhp
 				key_at30["dmg"] = float(key_at30.get("dmg", 0.0)) + float(hero["dmg"])
@@ -201,6 +204,9 @@ func _initialize() -> void:
 					lo.coins -= hc
 					hp = minf(maxhp, hp + maxhp * float(rules.spend["heal"]["pct"]))
 			var it := rules.drop(depth, rng, lo, boss, bool(info["elite"]))
+			if first and depth - 1 < guided.size():
+				var g: Dictionary = guided[depth - 1]
+				it = ItemGen.roll(depth, rng, rules.loot, rules.affixes, 0, g["type"], 0, {"tags": (g["tags"] as Array).duplicate()})
 			var now := score_now()
 			if lo.can_equip(it) and score_with(it) > now:
 				lo.equip(it)

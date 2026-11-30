@@ -173,3 +173,18 @@ func test_first_gift_is_a_weapon() -> void:
 	for s in 30:
 		rng.seed = s
 		assert_eq(rules.drop(1, rng, lo, false, false)["slot"], "weapon")
+
+
+func test_first_night_is_harder_only_after_the_tutorial() -> void:
+	var ct := CombatTuning.new()
+	var rules := RunRules.new(ct)
+	var a := RunRules.new(ct)
+	a.first_night = true
+	var r1 := RandomNumberGenerator.new()
+	var r2 := RandomNumberGenerator.new()
+	r1.seed = 3
+	r2.seed = 3
+	assert_almost_eq(float(a.enemy_for(3, r1)["fighter"]["dmg"]), float(rules.enemy_for(3, r2)["fighter"]["dmg"]), 0.001, "tutorial stays a sure win")
+	r1.seed = 4
+	r2.seed = 4
+	assert_gt(float(a.enemy_for(7, r1)["fighter"]["dmg"]), float(rules.enemy_for(7, r2)["fighter"]["dmg"]) * 2.0)

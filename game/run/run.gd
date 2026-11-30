@@ -67,6 +67,7 @@ func _start() -> void:
 		if v["id"] in save["vow_pick"] and Save.upgrade_level(save, "vows") > 0:
 			vows.append(v)
 	rules = RunRules.new(ct, vows, Save.upgrade_level(save, "forge") > 0)
+	rules.first_night = int(save["runs"]) == 0
 	for u in meta["upgrades"]:   # M08: only speed and convenience
 		var lv := Save.upgrade_level(save, u["id"])
 		if lv <= 0:
@@ -338,6 +339,11 @@ func _on_event(ev: Dictionary) -> void:
 				return
 			fx.float_text("язва −%d" % amt, ENEMY_C + Vector2(0, -40) if by_hero else Vector2(880, 225), Pal.text("шипы"), 30)
 			log_v.add(("твоя язвительность: −%d" if by_hero else "её язвительность: −%d") % amt, Pal.text("шипы"))
+		"reflect":
+			if amt < 1:
+				return
+			fx.float_text("зеркало −%d" % amt, ENEMY_C + Vector2(0, -20), Pal.text("отражение"), 32)
+			log_v.add("отзеркалил: −%d" % amt, Pal.text("отражение"))
 		"poison":
 			if amt >= 1:   # src = the poisoned side
 				fx.float_text("осадочек −%d" % amt, Vector2(880, 240) if by_hero else ENEMY_C + Vector2(rng.randf_range(-60, 60), 20), Pal.text("яд"), 24)
@@ -432,6 +438,15 @@ func _end_run(title: String) -> void:
 	var souls := floori(float(run["coins"]) * rules.souls_share(float(meta["souls_share"])))
 	save["souls"] = int(save["souls"]) + souls
 	save["runs"] = int(save["runs"]) + 1
+	var gift := 0
+	if rules.first_night and Save.upgrade_level(save, "speed") == 0:   # onboarding: straight to the club, speed perk
+		var cost := 0
+		for u in meta["upgrades"]:
+			if u["id"] == "speed":
+				cost = int(u["levels"][0]["cost"])
+		gift = maxi(0, cost - int(save["souls"]))
+		save["souls"] = int(save["souls"]) + gift
+		save["onboard_club"] = true
 	var record := depth > int(save["best_depth"])
 	var best_it := ""
 	var best_r := -1
@@ -446,6 +461,8 @@ func _end_run(title: String) -> void:
 		" — НОВЫЙ РЕКОРД" if record else "", maxi(depth, int(save["best_depth"])), run["kills"], run["bosses"], run["coins"],
 		souls, int(save["souls"]), " · челленджи ×%s" % str(snappedf(rules.souls_share(1.0), 0.01)).replace(".", ",") if not rules.vows.is_empty() else "",
 		best_it if best_it != "" else "—", String(run["killer"]).to_lower() if run["killer"] != "" else "—"]
+	if gift > 0:
+		hud.banner += "\nклуб дарит новичку историй: +%d" % gift
 	hud.queue_redraw()
 	log_v.add(title.to_lower(), E.CINNABAR)
 	sfx.play("death")
@@ -465,6 +482,8 @@ func _end_run(title: String) -> void:
 	_tip("death")
 	hud.actions = [{"key": "R", "label": "новая ночь", "cost": 0, "ok": true, "do": "restart"},
 		{"key": "M", "label": "в меню", "cost": 0, "ok": true, "do": "menu"}]
+	if bool(save.get("onboard_club", false)):   # first night: the only way on is through the club
+		hud.actions = [{"key": "M", "label": "в клуб", "cost": 0, "ok": true, "do": "menu"}]
 	hud.queue_redraw()
 
 

@@ -4,7 +4,7 @@ extends RefCounted
 ## {t, kind, src, amount}; kind: hit|crit|block|heal|thorns|regen|poison|riposte|shield|stun|steal|coin|
 ## enrage|death|timeout. src = the side the event comes from (for death — who died).
 ## Fighter keys (all optional beyond hp/max_hp/dmg/speed/armor/crit/block/vamp):
-## critdmg, pen, thorns, regen, poison (% of a hit as poison over 3 s), riposte (% dmg on block),
+## critdmg, pen, thorns, reflect (% of her landed hit, before the hero's armor, sent back), regen, poison (% of a hit as poison over 3 s), riposte (% dmg on block),
 ## ward (absorb at start), onset (% first hit), execute (% vs <30% hp), fury (% when own hp <35%),
 ## vuln (% extra damage taken), steal (coins per hit), stun (every N-th hit stuns), flags: Array.
 
@@ -60,7 +60,7 @@ static func hero_from(stats: Dictionary, hp: float, tuning: CombatTuning, flags:
 		"armor": pos.call("броня"), "crit": minf(100.0, pos.call("крит")),
 		"block": pos.call("блок"), "vamp": pos.call("вампиризм"),
 		"critdmg": pos.call("сила крита"), "pen": minf(80.0, pos.call("пробивание")),
-		"thorns": pos.call("шипы"), "regen": g.call("регенерация"),
+		"thorns": pos.call("шипы"), "reflect": minf(200.0, pos.call("отражение")), "regen": g.call("регенерация"),
 		"greed": maxf(-90.0, g.call("алчность")),
 		"poison": pos.call("яд"), "riposte": pos.call("ответный удар"), "ward": pos.call("оберег"),
 		"onset": pos.call("натиск"), "execute": pos.call("казнь"), "fury": pos.call("ярость"),
@@ -231,6 +231,13 @@ func _attack(side: String, out: Array) -> void:
 	if b["hp"] <= 0.0:
 		_die(other, out)
 		return
+	var rf := float(b.get("reflect", 0.0))
+	if rf > 0.0 and dmg > 0.0:   # «зеркало»: a share of her barb as she said it (before your armor) goes back
+		var rl := _take(a, Formulas.armor_damage(raw * rf / 100.0, _armor_of(b, a), t.armor_k))
+		out.append({"t": time, "kind": "reflect", "src": other, "amount": rl})
+		if a["hp"] <= 0.0:
+			_die(side, out)
+			return
 	if "thorns_grow" in (b["flags"] as Array):
 		b["thorns"] = float(b["thorns"]) + 2.0
 	var th := float(b.get("thorns", 0.0))

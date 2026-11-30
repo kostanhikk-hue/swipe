@@ -54,6 +54,8 @@ static func build_parts(h: Dictionary, t: CombatTuning) -> Vector2:
 	var blocked := minf(float(h["block"]), t.block_cap) / 100.0
 	var thorns := float(h["thorns"]) + (6.0 if "thorns_grow" in fl else 0.0)   # ~3 hits taken per fight
 	d += thorns * (1.0 - blocked) + float(h["riposte"]) / 100.0 * float(h["dmg"]) * blocked
+	# reflection: her raw barbs (before the hero's armor) ~25% of the hero's max HP per second, through her armor 20
+	d += float(h.get("reflect", 0.0)) / 100.0 * 0.25 * float(h["max_hp"]) * t.armor_k / (ref_armor + t.armor_k) * (1.0 - blocked)
 	var hp := float(h["max_hp"]) + float(h["regen"]) * 8.0 + float(h["ward"])
 	if "overheal" in fl:
 		hp += float(h["max_hp"]) * 0.15

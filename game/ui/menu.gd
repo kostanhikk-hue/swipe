@@ -16,6 +16,8 @@ var overlay: Node2D
 var back: Node2D
 var front: Node2D
 var _flash := ""
+var onboard := false      # first night is over: the club opens on its own, speed perk first (can't leave before)
+var club_tip := ""
 
 
 func _ready() -> void:
@@ -34,6 +36,11 @@ func _ready() -> void:
 	back.clear = clear
 	front.clear = clear
 	Game.music("menu")
+	onboard = bool(save.get("onboard_club", false))
+	if onboard:
+		screen = "shrine"
+		var tips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/onboarding/tips.json"))
+		club_tip = String(tips.get("club_speed", ""))
 	_layout()
 
 
@@ -52,7 +59,8 @@ func _layout() -> void:
 			var ups: Array = meta["upgrades"]
 			for i in ups.size():
 				buttons.append({"rect": Rect2(380, 282 + i * 66, 520, 60), "label": "", "do": "buy:%d" % i})
-			buttons.append({"rect": Rect2(540, 616, 200, 42), "label": "Esc · назад", "do": "back"})
+			if not onboard:   # onboarding: the way back appears after the speed perk
+				buttons.append({"rect": Rect2(540, 616, 200, 42), "label": "Esc · назад", "do": "back"})
 		"vows":
 			var vs: Array = meta["vows"]
 			for i in vs.size():
@@ -120,6 +128,29 @@ func _draw_overlay() -> void:
 		else:
 			var fs := 28 if screen == "main" else 21
 			o.draw_string(bold, r.position + Vector2(0, r.size.y / 2 + fs * 0.36), b["label"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, E.INK)
+	if onboard and screen == "shrine":
+		var target: Rect2 = buttons[_speed_index()]["rect"]
+		var box := Rect2(930, 300, 320, 150)
+		o.draw_rect(box, Color(E.PAPER_LIGHT, 0.97))
+		o.draw_rect(box, E.CINNABAR, false, 3.0)
+		o.draw_rect(box.grow(-6), E.INK, false, 1.0)
+		var words := club_tip.split(" ")
+		var line := ""
+		var y := box.position.y + 30
+		for w in words:   # simple word wrap
+			var test := (line + " " + w).strip_edges()
+			if reg.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > box.size.x - 28:
+				o.draw_string(reg, Vector2(box.position.x + 14, y), line, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 28, 17, E.INK)
+				y += 22
+				line = w
+			else:
+				line = test
+		o.draw_string(reg, Vector2(box.position.x + 14, y), line, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 28, 17, E.INK)
+		var from := Vector2(box.position.x, box.position.y + 40)
+		var to := Vector2(target.end.x + 6, target.get_center().y)
+		o.draw_line(from, to, E.CINNABAR, 3.0)
+		var dir := (to - from).normalized()
+		o.draw_colored_polygon(PackedVector2Array([to, to - dir * 16 + dir.orthogonal() * 8, to - dir * 16 - dir.orthogonal() * 8]), E.CINNABAR)
 	if _flash != "":
 		var fr := Rect2(340, 668, 600, 34)
 		o.draw_rect(fr, Color(E.PAPER_LIGHT, 0.95))
@@ -187,8 +218,20 @@ func _vow_mult() -> float:
 	return m
 
 
+func _speed_index() -> int:
+	var ups: Array = meta["upgrades"]
+	for i in ups.size():
+		if ups[i]["id"] == "speed":
+			return i
+	return 0
+
+
 func _do(what: String) -> void:
 	_flash = ""
+	if onboard and what != "quit" and what != "buy:%d" % _speed_index():   # onboarding: nothing else until the speed perk
+		_flash = "сначала — «Скорость флирта»"
+		overlay.queue_redraw()
+		return
 	match what:
 		"run":
 			if _vows_open():
@@ -258,8 +301,12 @@ func _buy(i: int) -> void:
 		return
 	save["souls"] = int(save["souls"]) - cost
 	save["upgrades"][u["id"]] = lv + 1
-	Save.store(save)
 	_flash = "%s — получено" % u["name"]
+	if onboard and u["id"] == "speed":
+		onboard = false
+		save["onboard_club"] = false
+		_flash = "готово: свидания теперь идут ×%s — в каждой ночи" % str(levels[lv]["v"]).replace(".", ",")
+	Save.store(save)
 	_layout()
 
 

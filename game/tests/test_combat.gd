@@ -92,3 +92,12 @@ func test_poison_respects_first_impression() -> void:
 	var c := Combat.new(p[0], p[1], t, 5)
 	c.advance(5.0)
 	assert_false(c.over, "damage over time can't end a date early either")
+
+
+func test_mirror_returns_her_barb_before_armor() -> void:
+	var t := CombatTuning.new()
+	var p := _pair({"dmg": 0.0, "speed": 0.01, "armor": 100.0, "reflect": 50.0}, {"dmg": 20.0, "speed": 1.0})
+	var c := Combat.new(p[0], p[1], t, 7)
+	c.advance(0.75)   # her first barb at 0.7 s
+	assert_almost_eq(float(c.f["hero"]["hp"]), 90.0, 0.01, "armor 100 halves her 20")
+	assert_almost_eq(float(c.f["enemy"]["hp"]), 90.0, 0.01, "the mirror sends back 50% of the full 20")
