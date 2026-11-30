@@ -189,6 +189,12 @@ func _initialize() -> void:
 				for kk in ["урон", "скорость", "проворство", "крит", "сила крита", "пробивание", "яд", "броня", "блок", "шипы", "отражение", "ответный удар", "вампиризм", "регенерация", "жизнь", "алчность", "ярость", "казнь"]:
 					key_at30[kk] = float(key_at30.get(kk, 0.0)) + float(st.get(kk, 0.0))
 				key_at30["hp"] = float(key_at30.get("hp", 0.0)) + maxhp
+				var anchored := 0.0
+				for sl in Loadout.SLOTS:
+					var eq: Dictionary = lo.equipped[sl]
+					if bool(eq.get("unique", false)) and (vec.get("tag", "") in (eq.get("tags", []) as Array)):
+						anchored = 1.0
+				key_at30["anchor"] = float(key_at30.get("anchor", 0.0)) + anchored
 				key_at30["dmg"] = float(key_at30.get("dmg", 0.0)) + float(hero["dmg"])
 				key_at30["spd"] = float(key_at30.get("spd", 0.0)) + float(hero["speed"])
 			if c.winner != "hero":

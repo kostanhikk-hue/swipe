@@ -41,16 +41,17 @@ static func build_power(h: Dictionary, t: CombatTuning) -> float:
 ## (attack, defence): attack — damage per second vs the reference enemy (armor 20) with crits,
 ## poison, thorns…; defence — raw damage the hero can take (HP + regen + ward, armor, block, lifesteal).
 static func build_parts(h: Dictionary, t: CombatTuning) -> Vector2:
-	var ref_armor := 20.0 * (1.0 - minf(80.0, float(h["pen"])) / 100.0)
+	var fl: Array = h.get("flags", [])
+	var ref_armor := 20.0 * (1.0 - minf(80.0, float(h["pen"])) / 100.0) * (0.45 if "armor_break" in fl else 1.0)
 	var cm := t.crit_mult + float(h["critdmg"]) / 100.0
 	var crit := float(h["crit"])
-	var fl: Array = h.get("flags", [])
 	if "third_crit" in fl:
 		crit = crit + (100.0 - crit) / 3.0
 	var mult := 1.0 + float(h["poison"]) / 100.0 + float(h["execute"]) / 100.0 * 0.25 + float(h["fury"]) / 100.0 * 0.2
 	var hits := maxf(1.0, float(h["speed"]) * 8.0)
 	mult += float(h["onset"]) / 100.0 / hits
-	var d := dps(float(h["dmg"]) * mult, float(h["speed"]), crit, cm) * t.armor_k / (ref_armor + t.armor_k)
+	var spd := float(h["speed"]) * (1.25 if "quickening" in fl else 1.0)
+	var d := dps(float(h["dmg"]) * mult, spd, crit, cm) * t.armor_k / (ref_armor + t.armor_k)
 	var blocked := minf(float(h["block"]), t.block_cap) / 100.0
 	var thorns := float(h["thorns"]) + (6.0 if "thorns_grow" in fl else 0.0)   # ~3 hits taken per fight
 	d += thorns * (1.0 - blocked) + float(h["riposte"]) / 100.0 * float(h["dmg"]) * blocked
@@ -59,6 +60,10 @@ static func build_parts(h: Dictionary, t: CombatTuning) -> Vector2:
 	var hp := float(h["max_hp"]) + float(h["regen"]) * 8.0 + float(h["ward"])
 	if "overheal" in fl:
 		hp += float(h["max_hp"]) * 0.15
+	if "second_wind" in fl:
+		hp += float(h["max_hp"]) * 0.25
+	if "mirror_block" in fl:
+		d += blocked * 0.25 * float(h["max_hp"]) * t.armor_k / (ref_armor + t.armor_k)
 	var e := ehp(hp, float(h["armor"]), float(h["block"]), t.armor_k, t.block_cap) * (1.0 + float(h["vamp"]) / 50.0)
 	e /= 1.0 + float(h["vuln"]) / 100.0
 	return Vector2(d, e)

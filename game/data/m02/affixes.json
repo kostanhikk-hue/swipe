@@ -262,13 +262,12 @@
   },
   {
    "stat": "отражение",
-   "v": 20,
+   "v": 14,
    "word": "зеркал",
    "slots": [
     "armor",
     "shield",
-    "helm",
-    "belt"
+    "helm"
    ]
   }
  ],

@@ -339,6 +339,9 @@ func _on_event(ev: Dictionary) -> void:
 				return
 			fx.float_text("язва −%d" % amt, ENEMY_C + Vector2(0, -40) if by_hero else Vector2(880, 225), Pal.text("шипы"), 30)
 			log_v.add(("твоя язвительность: −%d" if by_hero else "её язвительность: −%d") % amt, Pal.text("шипы"))
+		"second_wind":
+			fx.float_text("ещё не всё!", Vector2(880, 200) if by_hero else ENEMY_C, Pal.text("жизнь"), 40)
+			log_v.add("непосредственность спасает: снова %d уверенности" % amt if by_hero else foe + " берёт себя в руки", Pal.text("жизнь"))
 		"reflect":
 			if amt < 1:
 				return

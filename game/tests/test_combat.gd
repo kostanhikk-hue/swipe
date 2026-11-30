@@ -101,3 +101,15 @@ func test_mirror_returns_her_barb_before_armor() -> void:
 	c.advance(0.75)   # her first barb at 0.7 s
 	assert_almost_eq(float(c.f["hero"]["hp"]), 90.0, 0.01, "armor 100 halves her 20")
 	assert_almost_eq(float(c.f["enemy"]["hp"]), 90.0, 0.01, "the mirror sends back 50% of the full 20")
+
+
+func test_second_wind_saves_once_per_date() -> void:
+	var t := CombatTuning.new()
+	var p := _pair({"dmg": 0.0, "speed": 0.01, "hp": 10.0, "max_hp": 100.0, "flags": ["second_wind"]}, {"dmg": 30.0, "speed": 1.0})
+	var c := Combat.new(p[0], p[1], t, 9)
+	c.advance(0.75)
+	assert_false(c.over, "the relic catches the first fall")
+	assert_almost_eq(float(c.f["hero"]["hp"]), 25.0, 0.01)
+	c.advance(2.0)
+	assert_true(c.over, "only once")
+	assert_eq(c.winner, "enemy")

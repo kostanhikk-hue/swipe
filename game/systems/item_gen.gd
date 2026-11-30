@@ -2,6 +2,7 @@ class_name ItemGen
 ## M02 item generator: type (fixed profile) + rarity (gated by depth) + affixes allowed for the slot
 ## (one per stat) + 0–2 tags; each tag pulls one affix from its theme (loot.tag_themes): style = build. Flat stats grow +8%/depth, percent stats +3%/depth.
 ## Legendary = a relic: a named unique base with an effect (data: loot.uniques) + 5 affixes ×1.3.
+## Each relic anchors one build direction (its tags); with loot.relic_bias the build's style relic comes first.
 ## opts: bias_tag (build's main tag), tags (keep these tags — reroll), pity (drops since a relic),
 ## luck (% rarer), forge (allow Forge types).
 
@@ -22,6 +23,10 @@ static func roll(depth: int, rng: RandomNumberGenerator, loot: Dictionary, aff: 
 				base = ty
 	if r == 3 and unique.is_empty() and force_type == "" and not (loot.get("uniques", []) as Array).is_empty():
 		var us: Array = loot["uniques"]
+		var bias := String(opts.get("bias_tag", ""))
+		var mine := us.filter(func(u): return bias in (u.get("tags", []) as Array))
+		if not mine.is_empty() and rng.randf() < float(loot.get("relic_bias", 0.0)):
+			us = mine   # the anchor relic of your style turns up more often
 		unique = us[rng.randi() % us.size()]
 	if not unique.is_empty():
 		base = unique
@@ -46,6 +51,8 @@ static func roll(depth: int, rng: RandomNumberGenerator, loot: Dictionary, aff: 
 	var pool: Array = (aff["affixes"] as Array).filter(func(a): return slot in a["slots"])
 	var picked := []
 	var tags: Array = (opts["tags"] as Array).duplicate() if opts.has("tags") else _tags(rng, loot, String(opts.get("bias_tag", "")))
+	if not unique.is_empty() and unique.has("tags"):
+		tags = (unique["tags"] as Array).duplicate()   # an anchor relic always wears its style
 	var themes: Dictionary = loot.get("tag_themes", {})
 	for i in n:
 		if pool.is_empty():

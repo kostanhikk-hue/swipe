@@ -42,6 +42,8 @@ func _init(hero: Dictionary, enemy: Dictionary, tuning: CombatTuning, seed_value
 		a["shield"] = float(a.get("ward", 0.0))
 		a["thorns"] = float(a.get("thorns", 0.0))
 		a["hp0"] = float(a["hp"])
+		a["speed0"] = float(a.get("speed", 1.0))
+		a["wind"] = false
 		if not a.has("flags"):
 			a["flags"] = []
 
@@ -98,6 +100,12 @@ func advance(dt: float) -> Array:
 
 func _die(side: String, out: Array) -> void:
 	if over:
+		return
+	var a: Dictionary = f[side]
+	if "second_wind" in (a["flags"] as Array) and not bool(a["wind"]):   # relic: one more chance per date
+		a["wind"] = true
+		a["hp"] = float(a["max_hp"]) * 0.25
+		out.append({"t": time, "kind": "second_wind", "src": side, "amount": a["hp"]})
 		return
 	over = true
 	winner = "enemy" if side == "hero" else "hero"
@@ -181,6 +189,12 @@ func _attack(side: String, out: Array) -> void:
 	a["hits"] += 1
 	if rng.randf() * 100.0 < minf(float(b["block"]), t.block_cap):
 		out.append({"t": time, "kind": "block", "src": side, "amount": 0})
+		if "mirror_block" in (b["flags"] as Array):   # relic: the dodged barb goes back whole
+			var mb := _take(a, Formulas.armor_damage(float(a["dmg"]), _armor_of(b, a), t.armor_k))
+			out.append({"t": time, "kind": "reflect", "src": other, "amount": mb})
+			if a["hp"] <= 0.0:
+				_die(side, out)
+				return
 		var rp := float(b.get("riposte", 0.0))
 		if rp > 0.0:   # the blocker answers
 			var rd := Formulas.armor_damage(float(b["dmg"]) * rp / 100.0, _armor_of(b, a), t.armor_k)
@@ -207,6 +221,10 @@ func _attack(side: String, out: Array) -> void:
 	var po := float(a.get("poison", 0.0))
 	if po > 0.0:
 		b["poison_pool"] += dmg * po / 100.0
+	if "armor_break" in fl:   # relic: every line chips her self-esteem for the rest of the date
+		b["armor"] = float(b["armor"]) * 0.94
+	if "quickening" in fl:   # relic: each line speeds you up, up to +60%
+		a["speed"] = minf(float(a["speed0"]) * 1.6, float(a["speed"]) * 1.03)
 	if "coin_hit" in fl:
 		out.append({"t": time, "kind": "coin", "src": side, "amount": 1})
 	var st := float(a.get("steal", 0.0))
