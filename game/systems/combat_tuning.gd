@@ -30,6 +30,8 @@ extends Resource
 @export_range(0.0, 0.3, 0.01) var depth_loot := 0.08           ## item stats +% per depth
 @export_range(0.0, 150.0, 5.0) var hit_hitstop_ms := 20.0
 @export_range(0.0, 250.0, 5.0) var crit_hitstop_ms := 80.0
+@export_range(0.0, 150.0, 5.0) var hurt_hitstop_ms := 50.0          ## her barb lands on you
+@export_range(0.0, 30.0, 0.5) var hurt_shake_px := 8.0
 @export_range(0.0, 30.0, 0.5) var hit_shake_px := 4.0
 @export_range(0.0, 40.0, 0.5) var crit_shake_px := 12.0
 @export_range(0.1, 3.0, 0.05) var fight_speed := 1.0

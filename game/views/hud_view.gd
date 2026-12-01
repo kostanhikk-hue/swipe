@@ -13,6 +13,11 @@ var hp_max := 120.0
 var enemy_name := ""
 var enemy_hp := 0.0
 var enemy_hp_max := 1.0
+var note_alpha := 1.0    # her profile fades during the date (less clutter on the duel)
+var _ghost_e := 1.0       # white trail of her bar (lags behind the real value)
+var _ghost_h := 1.0
+var _shake_e := 0.0
+var _shake_h := 0.0
 var enemy_floor := 0.0   # "знакомство": share of her max HP she can't drop below yet (0 = over)
 var show_hints := true
 var banner := ""
@@ -40,6 +45,7 @@ func coin_anchor() -> Vector2:
 
 
 func _process(delta: float) -> void:
+	_bars(delta)
 	if _coin_punch > 0.0:
 		_coin_punch = maxf(0.0, _coin_punch - delta * 3.5)
 		queue_redraw()
@@ -61,12 +67,12 @@ func _draw() -> void:
 	draw_string(reg, Vector2(48, 96), "свидание №%d · рекорд %d" % [depth, best], HORIZONTAL_ALIGNMENT_LEFT, 300, 19, E.INK_FADED)
 	draw_string(reg, Vector2(1016, 60), "уверенность", HORIZONTAL_ALIGNMENT_LEFT, 130, 19, E.INK)
 	draw_string(bold, Vector2(1110, 62), "%d / %d" % [ceili(hp), roundi(hp_max)], HORIZONTAL_ALIGNMENT_RIGHT, 128, 24, Pal.text("жизнь") if hp > hp_max * 0.35 else E.CINNABAR)
-	_bar(Rect2(1018, 74, 218, 16), hp / maxf(1.0, hp_max))
+	_bar_g(Rect2(1018, 74, 218, 16), hp / maxf(1.0, hp_max), _ghost_h, _shake_h)
 	if enemy_name != "":
 		var nfs := _fit(Fonts.title(), enemy_name, 36, 560.0)
 		draw_string_outline(Fonts.title(), Vector2(360, 60), enemy_name, HORIZONTAL_ALIGNMENT_CENTER, 560, nfs, 8, E.PAPER_LIGHT)
 		draw_string(Fonts.title(), Vector2(360, 60), enemy_name, HORIZONTAL_ALIGNMENT_CENTER, 560, nfs, E.INK)
-		_bar(Rect2(490, 74, 300, 16), enemy_hp / maxf(1.0, enemy_hp_max))
+		_bar_g(Rect2(490, 74, 300, 16), enemy_hp / maxf(1.0, enemy_hp_max), _ghost_e, _shake_e)
 		var hp_txt := "неприступность %d / %d" % [ceili(enemy_hp), roundi(enemy_hp_max)]
 		draw_string_outline(bold, Vector2(490, 88), hp_txt, HORIZONTAL_ALIGNMENT_CENTER, 300, 14, 4, E.PAPER_LIGHT)
 		draw_string(bold, Vector2(490, 88), hp_txt, HORIZONTAL_ALIGNMENT_CENTER, 300, 14, E.INK)
@@ -76,18 +82,19 @@ func _draw() -> void:
 			draw_line(Vector2(fx, 68), Vector2(fx, 96), E.INK, 2.0)
 			draw_string_outline(bold, Vector2(372, 88), "знакомство", HORIZONTAL_ALIGNMENT_RIGHT, 108, 15, 4, E.PAPER_LIGHT)
 			draw_string(bold, Vector2(372, 88), "знакомство", HORIZONTAL_ALIGNMENT_RIGHT, 108, 15, E.INK)
-	if enemy_note != "":   # her profile at the bottom: bio (italic-ish ink) + what she wants (cinnabar)
+	if enemy_note != "" and note_alpha > 0.02:   # her profile at the bottom: bio + what she wants; fades in the date
+		var na := note_alpha
 		var lines := enemy_note.split("\n")
 		var w := 0.0
 		for l in lines:
 			w = maxf(w, bold.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 40.0)
 		w = minf(600.0, w)   # stays between the profile and the outfit sheets
 		var nr := Rect2(640.0 - w / 2.0, 676 - 26 * lines.size(), w, 14 + 26 * lines.size())
-		draw_rect(nr, Color(E.PAPER_LIGHT, 0.96))
-		draw_rect(nr, E.CINNABAR, false, 2.0)
+		draw_rect(nr, Color(E.PAPER_LIGHT, 0.96 * na))
+		draw_rect(nr, Color(E.CINNABAR, na), false, 2.0)
 		for i in lines.size():
 			var lf: Font = reg if i == 0 and lines.size() > 1 else bold
-			draw_string(lf, nr.position + Vector2(0, 26 + 26 * i), lines[i], HORIZONTAL_ALIGNMENT_CENTER, w, _fit(lf, lines[i], 18, w - 24.0), E.INK if i == 0 and lines.size() > 1 else E.CINNABAR)
+			draw_string(lf, nr.position + Vector2(0, 26 + 26 * i), lines[i], HORIZONTAL_ALIGNMENT_CENTER, w, _fit(lf, lines[i], 18, w - 24.0), Color(E.INK if i == 0 and lines.size() > 1 else E.CINNABAR, na))
 	action_rects.clear()
 	if enemy_name == "" and not actions.is_empty():
 		var w := 168.0
@@ -134,6 +141,42 @@ func _fit(f: Font, s: String, size: int, w: float) -> int:
 	while fs > 11 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
 		fs -= 1
 	return fs
+
+
+## Bars: on a hit the bar jolts and a white "ghost" holds for a beat, then slides down to the value.
+var _prev_e := 1.0
+var _prev_h := 1.0
+var _hold_e := 0.0
+var _hold_h := 0.0
+
+
+func _bars(delta: float) -> void:
+	var ke := enemy_hp / maxf(1.0, enemy_hp_max)
+	var kh := hp / maxf(1.0, hp_max)
+	if ke < _prev_e - 0.0005:
+		_shake_e = 0.2
+		_hold_e = 0.35
+	if kh < _prev_h - 0.0005:
+		_shake_h = 0.25
+		_hold_h = 0.35
+	_prev_e = ke
+	_prev_h = kh
+	_hold_e = maxf(0.0, _hold_e - delta)
+	_hold_h = maxf(0.0, _hold_h - delta)
+	_ghost_e = ke if ke > _ghost_e else (_ghost_e if _hold_e > 0.0 else move_toward(_ghost_e, ke, delta * 1.2))
+	_ghost_h = kh if kh > _ghost_h else (_ghost_h if _hold_h > 0.0 else move_toward(_ghost_h, kh, delta * 1.2))
+	_shake_e = maxf(0.0, _shake_e - delta)
+	_shake_h = maxf(0.0, _shake_h - delta)
+	if _shake_e > 0.0 or _shake_h > 0.0 or absf(_ghost_e - ke) > 0.001 or absf(_ghost_h - kh) > 0.001:
+		queue_redraw()
+
+
+func _bar_g(r: Rect2, k: float, ghost: float, shake: float) -> void:
+	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 5.0 * shake / 0.25 if shake > 0.0 else Vector2.ZERO
+	var rr := Rect2(r.position + off, r.size)
+	if ghost > k:
+		draw_rect(Rect2(rr.position + Vector2(rr.size.x * clampf(k, 0.0, 1.0), 0), Vector2(rr.size.x * (clampf(ghost, 0.0, 1.0) - clampf(k, 0.0, 1.0)), rr.size.y)), E.PAPER_LIGHT)
+	_bar(rr, k)
 
 
 func _bar(r: Rect2, k: float) -> void:

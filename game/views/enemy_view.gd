@@ -11,19 +11,30 @@ var shape := "hood"
 var boss := false
 var elite := false
 const CROWN_TOP := {"beast": 150.0, "hood": 95.0, "helm": 160.0, "skull": 120.0, "butcher": 150.0, "wraith": 80.0, "golem": 130.0, "tithe": 110.0}
+var art: Texture2D = null   # art/enemies/<id>.png replaces the engraved placeholder
+const ART_TOP := 125.0
+const ART_BOTTOM := 825.0   # below the screen edge so lunge/recoil never shows the cut
 var _flash := 0.0
 var _lunge := 0.0
 var _recoil := 0.0
+var windup := 0.0   # 0..1 while she is about to say a barb (set by the run from her attack cooldown)
+var _jolt := 0.0    # sideways jolt of a landed line
+var _jolt_dir := 1.0
+var _t := 0.0
 
 
-func set_shape(s: String) -> void:
+func set_shape(s: String, id := "") -> void:
 	shape = s
+	var path := "res://art/enemies/%s.png" % id
+	art = load(path) if id != "" and ResourceLoader.exists(path) else null
 	queue_redraw()
 
 
 func hurt(strength := 1.0) -> void:
 	_flash = 1.0
 	_recoil = strength
+	_jolt = strength
+	_jolt_dir = -_jolt_dir
 
 
 func lunge() -> void:
@@ -34,10 +45,16 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 8.0)
 	_lunge = maxf(0.0, _lunge - delta * 4.0)
 	_recoil = maxf(0.0, _recoil - delta * 6.0)
+	_jolt = maxf(0.0, _jolt - delta * 7.0)
+	_t += delta
 	var l := sin(_lunge * PI)
-	scale = Vector2.ONE * (1.0 + 0.08 * l - 0.03 * _recoil) * lerpf(0.25, 1.0, appear)
-	position = DOOR.lerp(PIVOT, appear) + Vector2(0, 30 * l - 14 * _recoil)
-	modulate = Color(1, 1, 1).lerp(Color(1.5, 1.35, 1.2), _flash)
+	var breathe := 0.006 * sin(_t * 2.1)   # alive between lines
+	var w := windup * windup
+	scale = Vector2.ONE * (1.0 + breathe + 0.05 * w + 0.08 * l - 0.04 * _recoil) * lerpf(0.25, 1.0, appear)
+	scale.x *= 1.0 + 0.03 * _recoil   # squash on a landed line
+	position = DOOR.lerp(PIVOT, appear) + Vector2(_jolt_dir * 22.0 * _jolt * sin(_jolt * 18.0), 30 * l - 14 * _recoil + 10.0 * w)
+	var tint := Color(1, 1, 1).lerp(Color(1.25, 0.82, 0.78), 0.8 * w)   # she flushes before a barb
+	modulate = tint.lerp(Color(1.9, 1.75, 1.6), _flash)
 
 
 func _draw() -> void:
@@ -46,6 +63,24 @@ func _draw() -> void:
 	draw_set_transform(-PIVOT, 0.0, Vector2.ONE)
 	if elite:
 		_halo(rng)
+	if art:
+		var h := ART_BOTTOM - ART_TOP
+		var w := h * art.get_width() / art.get_height()
+		draw_texture_rect(art, Rect2(640.0 - w / 2.0, ART_TOP, w, h), false)
+	else:
+		_draw_shape(rng)
+	if boss:
+		var top: float = ART_TOP + 10.0 if art else CROWN_TOP.get(shape, 120.0)
+		var crown := PackedVector2Array([Vector2(570, top + 40), Vector2(580, top - 20), Vector2(605, top + 15), Vector2(640, top - 40),
+			Vector2(675, top + 15), Vector2(700, top - 20), Vector2(710, top + 40)])
+		draw_colored_polygon(crown, Pal.RARITY[3])
+		E.hatch(self, crown, 0.6, 4.0, 1.0, rng)
+		E.outline(self, crown, 3.0)
+		for x in [605.0, 640.0, 675.0]:
+			draw_circle(Vector2(x, top + 25), 6.0, E.CINNABAR)
+
+
+func _draw_shape(rng: RandomNumberGenerator) -> void:
 	match shape:
 		"beast":
 			_beast(rng)
@@ -63,15 +98,6 @@ func _draw() -> void:
 			_tithe(rng)
 		_:
 			_hood(rng)
-	if boss:
-		var top: float = CROWN_TOP.get(shape, 120.0)
-		var crown := PackedVector2Array([Vector2(570, top + 40), Vector2(580, top - 20), Vector2(605, top + 15), Vector2(640, top - 40),
-			Vector2(675, top + 15), Vector2(700, top - 20), Vector2(710, top + 40)])
-		draw_colored_polygon(crown, Pal.RARITY[3])
-		E.hatch(self, crown, 0.6, 4.0, 1.0, rng)
-		E.outline(self, crown, 3.0)
-		for x in [605.0, 640.0, 675.0]:
-			draw_circle(Vector2(x, top + 25), 6.0, E.CINNABAR)
 
 
 func _body(polys: Array, rng: RandomNumberGenerator, fold := PI / 2 + 0.06) -> void:
