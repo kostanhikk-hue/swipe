@@ -18,8 +18,7 @@ var _flash := 0.0
 var _lunge := 0.0
 var _recoil := 0.0
 var windup := 0.0   # 0..1 while she is about to say a barb (set by the run from her attack cooldown)
-var _jolt := 0.0    # sideways jolt of a landed line
-var _jolt_dir := 1.0
+var _jolt := 0.0    # little hop of a landed line
 var _t := 0.0
 
 
@@ -33,8 +32,7 @@ func set_shape(s: String, id := "") -> void:
 func hurt(strength := 1.0) -> void:
 	_flash = 1.0
 	_recoil = strength
-	_jolt = strength
-	_jolt_dir = -_jolt_dir
+	_jolt = minf(1.0, 0.6 * strength)
 
 
 func lunge() -> void:
@@ -45,16 +43,14 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 8.0)
 	_lunge = maxf(0.0, _lunge - delta * 4.0)
 	_recoil = maxf(0.0, _recoil - delta * 6.0)
-	_jolt = maxf(0.0, _jolt - delta * 7.0)
+	_jolt = maxf(0.0, _jolt - delta * 4.0)
 	_t += delta
 	var l := sin(_lunge * PI)
 	var breathe := 0.006 * sin(_t * 2.1)   # alive between lines
 	var w := windup * windup
-	scale = Vector2.ONE * (1.0 + breathe + 0.05 * w + 0.08 * l - 0.04 * _recoil) * lerpf(0.25, 1.0, appear)
-	scale.x *= 1.0 + 0.03 * _recoil   # squash on a landed line
-	position = DOOR.lerp(PIVOT, appear) + Vector2(_jolt_dir * 22.0 * _jolt * sin(_jolt * 18.0), 30 * l - 14 * _recoil + 10.0 * w)
-	var tint := Color(1, 1, 1).lerp(Color(1.25, 0.82, 0.78), 0.8 * w)   # she flushes before a barb
-	modulate = tint.lerp(Color(1.9, 1.75, 1.6), _flash)
+	scale = Vector2.ONE * (1.0 + breathe + 0.03 * w + 0.05 * l + 0.01 * _recoil) * lerpf(0.25, 1.0, appear)
+	position = DOOR.lerp(PIVOT, appear) + Vector2(0, 30 * l - 10.0 * sin(_jolt * PI) + 8.0 * w)   # a little hop when a line lands
+	modulate = Color(1, 1, 1).lerp(Color(1.12, 0.94, 0.98), _flash)   # she blushes
 
 
 func _draw() -> void:

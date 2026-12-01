@@ -10,7 +10,11 @@ const StatSheet := preload("res://views/stat_sheet.gd")
 const TipView := preload("res://views/tip_view.gd")
 const TooltipView := preload("res://views/tooltip_view.gd")
 const ENEMY_C := Vector2(640, 400)
-const HERO_NUM := Vector2(1127, 150)   # her barbs: numbers rise by your confidence bar
+const HER_BUB := Vector2(845, 215)     # her speech bubble, right of her face
+const HER_MOUTH := Vector2(700, 290)
+const YOU_BUB := Vector2(640, 610)     # your short notes, at the bottom of the view («мимо ушей»)
+const YOU_TAIL := Vector2(640, 720)
+const HEARTS_AT := Vector2(640, 330)
 ## Her lines in the chat log (combat log) when she lands a hit.
 const RETORTS := ["«ну такое»", "«и это всё?»", "«скучно»", "«ты всегда такой?»", "«фу»", "«мама меня предупреждала»",
 	"«а шутка где?»", "«я в телефоне»", "«мой бывший лучше»", "«ой всё»", "«это был флирт?»", "«не пиши мне больше»"]
@@ -192,6 +196,7 @@ func _spawn_enemy() -> void:
 	hud.enemy_floor = 0.0
 	hud.note_alpha = 1.0
 	enemy_v.windup = 0.0
+	fx.typing = 0.0
 	_sync_hud()
 	_seen(String(d["id"]))
 	log_v.add("— свидание №%d: %s" % [depth, d["name"]], E.CINNABAR if is_boss or is_elite else E.INK_FADED)
@@ -276,6 +281,8 @@ func _process(delta: float) -> void:
 				hero_hp = combat.f["hero"]["hp"]
 				hud.enemy_hp = combat.f["enemy"]["hp"]
 				enemy_v.windup = clampf(1.0 - float(combat.f["enemy"]["cd"]) / 0.45, 0.0, 1.0)   # her tell before a barb
+				fx.typing = enemy_v.windup
+				fx.typing_at = HER_BUB
 				hud.note_alpha = clampf(1.0 - (ph_t - 2.2) / 0.6, 0.0, 1.0)
 				hud.enemy_floor = combat.floor_of(combat.f["enemy"]) / maxf(1.0, float(combat.f["enemy"]["max_hp"]))
 				_sync_hud()
@@ -310,69 +317,62 @@ func _on_event(ev: Dictionary) -> void:
 		"hit", "crit":
 			var crit: bool = ev["kind"] == "crit"
 			if by_hero:
-				_hand_k = 1.0
 				_line_landed(amt, crit)
 				log_v.add(("в точку! −%d" if crit else "реплика −%d") % amt, E.CINNABAR if crit else E.INK)
 				sfx.play("crit" if crit else "hit", 0.9 if crit else 1.0)
 				_impact(ct.crit_hitstop_ms if crit else ct.hit_hitstop_ms, ct.crit_shake_px if crit else ct.hit_shake_px)
-			elif amt < 1:   # the whole hit went into the ward
+			elif amt < 1:   # the whole barb went into the ward
 				enemy_v.lunge()
-				fx.pop_number("пофиг", HERO_NUM, Pal.text("оберег"), 30)
+				fx.bubble("пофиг", YOU_BUB, YOU_TAIL, Pal.text("оберег"), 0.8, 20)
 				log_v.add("%s колет — тебе пофиг" % foe, Pal.text("оберег"))
 				sfx.play("block", 1.2)
 				return
 			else:
 				enemy_v.lunge()
-				_barb_landed(amt, crit)
-				log_v.add("%s: %s −%d" % [foe, (CRIT_RETORTS if crit else RETORTS)[rng.randi() % (CRIT_RETORTS if crit else RETORTS).size()], amt], E.CINNABAR)
+				var retort: String = (CRIT_RETORTS if crit else RETORTS)[rng.randi() % (CRIT_RETORTS if crit else RETORTS).size()]
+				fx.bubble(retort, HER_BUB, HER_MOUTH, E.CINNABAR, 0.75, 26 if crit else 22)   # she says it
+				fx.sting(0.5 + 3.0 * float(amt) / maxf(1.0, _hero_max()) + (0.4 if crit else 0.0))   # it stings: the view dims
+				log_v.add("%s: %s −%d" % [foe, retort, amt], E.CINNABAR)
 				sfx.play("hurt", 0.85 if crit else 1.0)
 				_impact(ct.hurt_hitstop_ms * (1.6 if crit else 1.0), ct.hurt_shake_px * (1.6 if crit else 1.0))
 		"block":
-			if by_hero:   # she shrugs your line off
-				fx.pop_number("игнор", _side_num(), E.INK_FADED, 28)
+			if by_hero:   # she pretends not to hear you
+				fx.bubble("…", HER_BUB, HER_MOUTH, E.INK_FADED, 0.6, 22)
 				log_v.add("%s делает вид, что не слышит" % foe, E.INK_FADED)
-			else:   # you let her barb pass: a grey swish past you, no red
-				fx.slash(Vector2(700, 470), Vector2(960, 560), 14.0, E.INK_FADED, 0.25)
-				fx.pop_number("мимо ушей", HERO_NUM, E.INK, 30)
+			else:   # you let her barb pass
+				fx.bubble("мимо ушей", YOU_BUB, YOU_TAIL, E.INK_FADED, 0.7, 20)
 				log_v.add("пропустил мимо ушей", E.INK_FADED)
 			sfx.play("block")
 		"riposte":
 			if amt < 1:
 				return
 			if by_hero:
-				fx.slash(Vector2(820, 560), Vector2(560, 300), 18.0, Pal.text("ответный удар"), 0.28)
-			fx.pop_number("−%d" % amt, _side_num() if by_hero else HERO_NUM, Pal.text("ответный удар"), 32)
+				fx.heart_burst(HEARTS_AT, 2, rng)
 			log_v.add(("остроумный ответ −%d" if by_hero else foe + " парирует −%d") % amt, Pal.text("ответный удар"))
 		"thorns":
 			if amt < 1:
 				return
-			fx.pop_number("−%d" % amt, _side_num() if by_hero else HERO_NUM + Vector2(90, -30), Pal.text("шипы"), 24)
 			log_v.add(("твоя язвительность: −%d" if by_hero else "её язвительность: −%d") % amt, Pal.text("шипы"))
 		"second_wind":
-			fx.stamp("ещё не всё!", Vector2(640, 520) if by_hero else ENEMY_C, Pal.text("жизнь"), 54)
+			if by_hero:
+				fx.bubble("ещё не всё!", YOU_BUB, YOU_TAIL, Pal.text("жизнь"), 1.2, 26)
 			log_v.add("непосредственность спасает: снова %d уверенности" % amt if by_hero else foe + " берёт себя в руки", Pal.text("жизнь"))
 		"reflect":
 			if amt < 1:
 				return
-			fx.slash(Vector2(640 + rng.randf_range(-60, 60), 690), Vector2(640 + rng.randf_range(-80, 80), 420), 16.0, Pal.text("отражение"), 0.3)   # her barb flies back
-			fx.pop_number("−%d" % amt, _side_num(), Pal.text("отражение"), 30)
+			fx.heart_burst(HEARTS_AT, 1, rng)
 			log_v.add("отзеркалил: −%d" % amt, Pal.text("отражение"))
 		"poison":
-			if amt >= 1:   # src = the poisoned side
-				fx.pop_number("−%d" % amt, HERO_NUM + Vector2(-90, -30) if by_hero else _side_num(), Pal.text("яд"), 22)
+			pass   # the aftertaste only moves the bar; the chat has the lines
 		"regen":
-			pass   # self-control ticks only move the bar: no numbers on the duel
+			pass
 		"heal":
-			if amt < 1:
-				return
-			if float(amt) >= 0.04 * float(combat.f["hero" if by_hero else "enemy"]["max_hp"]):   # only heals you'd notice
-				fx.pop_number("+%d" % amt, HERO_NUM + Vector2(0, -40) if by_hero else _side_num(), Pal.text("вампиризм"), 26)
-			log_v.add(("подпитка +%d" if by_hero else foe + " подпитывается +%d") % amt, E.INK_FADED)
-		"shield":
 			if amt >= 1:
-				fx.pop_number("пофигизм +%d" % amt, HERO_NUM + Vector2(0, -40), Pal.text("оберег"), 24)
+				log_v.add(("подпитка +%d" if by_hero else foe + " подпитывается +%d") % amt, E.INK_FADED)
+		"shield":
+			pass
 		"stun":
-			fx.pop_number("дар речи потерян", HERO_NUM + Vector2(0, -50), E.CINNABAR, 30, true)
+			fx.bubble("…эм", YOU_BUB, YOU_TAIL, E.CINNABAR, 0.9, 22)
 			log_v.add("%s смотрит — ты теряешь дар речи" % foe, E.CINNABAR)
 		"steal":
 			var lost := mini(amt, loadout.coins)
@@ -387,7 +387,7 @@ func _on_event(ev: Dictionary) -> void:
 			coins_shown = loadout.coins
 			hud.set_coins(coins_shown, 0)
 		"enrage":
-			fx.stamp("теряет терпение", ENEMY_C + Vector2(0, -170), E.CINNABAR, 56)
+			fx.bubble("я теряю терпение", HER_BUB, HER_MOUTH, E.CINNABAR, 1.6, 26)
 			log_v.add("%s теряет терпение: колкости всё больнее" % foe, E.CINNABAR)
 			_shake(1.2)
 		"death":
@@ -399,47 +399,16 @@ func _on_event(ev: Dictionary) -> void:
 			_lose("Она ушла, не дождавшись")
 
 
-## Your line lands: an ink stroke across her, she jolts and flashes, the number pops at her side.
-## A crit — a cross of strokes, a paper flash and ink butterflies («бабочки»).
+## Your line landed: hearts rise from her (more for a better line), she blushes and hops a little.
+## «В точку!» — a burst of hearts and a short bubble; no flashes, no numbers on the date.
 func _line_landed(amt: int, crit: bool) -> void:
-	var c := Vector2(640 + rng.randf_range(-70, 70), 470 + rng.randf_range(-40, 50))   # across her, below the face
-	var ang := rng.randf_range(0.45, 0.85) * (1.0 if rng.randf() < 0.5 else -1.0)
-	var d := Vector2.from_angle(ang + PI) * 150.0
+	var share := float(amt) / maxf(1.0, float(combat.f["enemy"]["max_hp"]))
 	enemy_v.hurt(2.0 if crit else 1.0)
 	if crit:
-		fx.slash(c + d * 1.4, c - d * 1.4, 40.0, E.CINNABAR, 0.42)
-		fx.slash(c + d.reflect(Vector2.UP) * 1.4, c - d.reflect(Vector2.UP) * 1.4, 34.0, E.INK, 0.42)
-		fx.butterflies(c, 7, rng, Pal.text("сила крита"))
-		fx.splatter(c, 16, rng)
-		fx.flash(0.7)
-		fx.pop_number("−%d" % amt, _side_num(), E.CINNABAR, 70, true, 0.0)
-		fx.pop_number("в точку!", _last_num + Vector2(0, 46), Pal.text("крит"), 28, true)
+		fx.heart_burst(HEARTS_AT, 9, rng, true)
+		fx.bubble("в точку!", YOU_BUB + Vector2(-220, -40), HEARTS_AT, Pal.text("крит"), 0.9, 24)
 	else:
-		fx.slash(c + d, c - d, 30.0, E.INK, 0.3)
-		fx.splatter(c, 8, rng)
-		fx.pop_number("−%d" % amt, _side_num(), E.CINNABAR, 46)
-
-
-## Her barb lands on you: a red stroke flies at you, the edges of sight flush red, the number by "you".
-func _barb_landed(amt: int, crit: bool) -> void:
-	var share := float(amt) / maxf(1.0, _hero_max())
-	var x := rng.randf_range(-160, 160)
-	for i in 3:   # claw marks across YOUR view: three parallel red scratches low on the screen
-		var o := Vector2(i * 30.0 - 30.0, i * 16.0)
-		fx.slash(Vector2(470 + x, 600) + o, Vector2(810 + x, 690) + o, 26.0 if crit else 18.0, E.CINNABAR, 0.3)
-	fx.hit_edge(0.35 + 4.0 * share + (0.3 if crit else 0.0))
-	fx.pop_number("−%d" % amt, HERO_NUM + Vector2(rng.randf_range(-40, 40), 0), E.CINNABAR, 64 if crit else 48, crit, rng.randf_range(-40, 40))
-
-
-var _num_side := 1.0
-var _last_num := Vector2.ZERO
-
-
-## Numbers on her alternate left/right of her face, never on it.
-func _side_num() -> Vector2:
-	_num_side = -_num_side
-	_last_num = Vector2(640 + _num_side * rng.randf_range(170, 230), rng.randf_range(250, 330))
-	return _last_num
+		fx.heart_burst(HEARTS_AT, clampi(1 + roundi(share / 0.03), 1, 4), rng)
 
 
 func _impact(stop_ms: float, shake_px: float) -> void:
@@ -463,10 +432,9 @@ func _win() -> void:
 	hero_hp = minf(_hero_max(), combat.f["hero"]["hp"] + _hero_max() * rules.heal_share(is_boss, rest))
 	last_boss = is_boss
 	last_elite = is_elite
-	fx.shatter(ENEMY_C, Vector2(380, 560), 0.0, rng)
-	fx.ink_burst(ENEMY_C, 220.0)
-	fx.flash(1.0)
-	_slowmo(0.3, 0.45)
+	fx.heart_burst(ENEMY_C + Vector2(0, -60), 22, rng, true)
+	fx.typing = 0.0
+	_slowmo(0.5, 0.3)
 	if not is_boss:
 		fx.stamp("МЭТЧ!", Vector2(640, 300), E.CINNABAR, 92)
 	enemy_v.visible = false
